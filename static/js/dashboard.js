@@ -58,6 +58,14 @@ async function loadDashboardStats() {
     // Milestone tracker
     updateMilestoneTracker(data.milestones || {}, data.milestones_text || {});
 
+    // Auto-trigger analysis for first time user if they have profile data but 0 analyses run yet
+    if ((data.total_analyses || 0) === 0 && typeof hasProfile === "function" && hasProfile()) {
+      console.log("First-time profile detected with 0 analysis runs. Auto-generating pathway...");
+      setTimeout(() => {
+        triggerDashboardAnalysis();
+      }, 500);
+    }
+
   } catch (err) {
     console.error("Failed to load dashboard stats:", err);
   }

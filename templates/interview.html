@@ -6,9 +6,9 @@
   <title>Interview Prep Mode – CareerCompass AI</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>" />
   <!-- Bootstrap 5 -->
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="/static/css/bootstrap.min.css" rel="stylesheet" />
   <!-- Bootstrap Icons -->
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="/static/css/bootstrap-icons.min.css" rel="stylesheet" />
   <!-- Custom CSS -->
   <link rel="stylesheet" href="/static/css/style.css" />
   <style>
@@ -94,13 +94,49 @@
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
       <div>
         <h2 class="section-title mb-1"><i class="bi bi-question-circle-fill me-2" style="color:var(--accent-purple)"></i>Interview Prep Mode</h2>
+        {% if profile.get('domain') or profile.get('skills') or profile.get('goal') %}
         <p class="text-muted small mb-0">Hone your skills with Watsonx AI-generated mock interview questions based on your profile goals.</p>
+        {% endif %}
       </div>
+      {% if profile.get('domain') or profile.get('skills') or profile.get('goal') %}
       <button class="btn btn-primary" id="regenerateBtn">
         <i class="bi bi-arrow-clockwise me-2"></i>Get New Questions
       </button>
+      {% endif %}
     </div>
 
+    {% if not profile.get('domain') and not profile.get('skills') and not profile.get('goal') %}
+    <!-- EMPTY STATE FOR INTERVIEW PREP -->
+    <div class="card p-5 text-center shadow-sm border border-secondary" style="border-radius: 16px; background: var(--bg-card);">
+      <div class="fs-1 text-primary mb-4"><i class="bi bi-person-workspace" style="font-size: 3.5rem; color: var(--accent-purple);"></i></div>
+      <h3 class="fw-bold mb-3">Complete your profile or upload your resume first.</h3>
+      <p class="text-muted mb-4">Interview questions are personalized based on your:</p>
+      
+      <div class="d-flex justify-content-center mb-4">
+        <ul class="text-start text-muted mb-0 ps-3 small" style="line-height: 1.8;">
+          <li>• Career Domain</li>
+          <li>• Skills</li>
+          <li>• Experience</li>
+          <li>• Career Goals</li>
+        </ul>
+      </div>
+      
+      <div class="row g-3 justify-content-center" style="max-width: 500px; margin: 0 auto;">
+        <div class="col-sm-6">
+          <a href="/profile" class="btn btn-primary w-100 py-2.5 d-flex align-items-center justify-content-center gap-2" style="border-radius:10px;">
+            <i class="bi bi-person-lines-fill"></i>
+            <span>Complete Profile</span>
+          </a>
+        </div>
+        <div class="col-sm-6">
+          <a href="/resume" class="btn btn-outline-info w-100 py-2.5 d-flex align-items-center justify-content-center gap-2" style="border-radius:10px; border-color:var(--accent-cyan); color:var(--accent-cyan);">
+            <i class="bi bi-file-earmark-arrow-up"></i>
+            <span>Upload Resume</span>
+          </a>
+        </div>
+      </div>
+    </div>
+    {% else %}
     <!-- Spinner State -->
     <div class="text-center py-5 d-none" id="loadingSpinner">
       <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
@@ -109,6 +145,7 @@
 
     <!-- Cards Wrapper -->
     <div id="questionsContainer"></div>
+    {% endif %}
   </div>
 </section>
 
@@ -245,9 +282,13 @@
   }
 
   // Initial trigger
-  document.addEventListener("DOMContentLoaded", fetchQuestions);
-  regenerateBtn.addEventListener("click", fetchQuestions);
+  document.addEventListener("DOMContentLoaded", () => {
+    if (regenerateBtn) {
+      fetchQuestions();
+      regenerateBtn.addEventListener("click", fetchQuestions);
+    }
+  });
 </script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/static/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

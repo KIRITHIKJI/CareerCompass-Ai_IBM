@@ -473,16 +473,14 @@ function appendMessage(role, content, timestamp = null, msgIndex = null) {
 async function sendMessage(text) {
   if (isThinking || !text.trim()) return;
 
-  // Verify profile parameters are cached
-  if (!hasProfile()) {
-    const warning = document.getElementById("no-profile-warning");
-    if (warning) warning.classList.remove("d-none");
-    showToast("Please save your profile details first.", "warning");
-    return;
-  }
-
   const warning = document.getElementById("no-profile-warning");
-  if (warning) warning.classList.add("d-none");
+  if (warning) {
+    if (hasProfile()) {
+      warning.classList.add("d-none");
+    } else {
+      warning.classList.remove("d-none");
+    }
+  }
 
   isThinking = true;
   if (sendBtn) sendBtn.disabled = true;
@@ -885,6 +883,10 @@ window.addEventListener("DOMContentLoaded", async () => {
   if (document.getElementById("chatMessages")) {
     populateProfileSidebar();
     await loadChatHistoryForPage();
+    if (!hasProfile()) {
+      const warning = document.getElementById("no-profile-warning");
+      if (warning) warning.classList.remove("d-none");
+    }
 
     const urlParams = new URLSearchParams(window.location.search);
     const teaserQuery = urlParams.get('q');

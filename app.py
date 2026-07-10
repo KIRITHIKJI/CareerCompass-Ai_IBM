@@ -450,17 +450,21 @@ def register():
     if request.method == "POST":
         email    = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
 
         if not email or not password:
-            return render_template("register.html", error="Email and password are required")
+            return render_template("register.html", error="Email and password are required", email=email)
+
+        if password != confirm_password:
+            return render_template("register.html", error="Passwords do not match", email=email)
 
         if users is None:
-            return render_template("register.html", error="Database connection not available")
+            return render_template("register.html", error="Database connection not available", email=email)
 
         try:
             existing = users.find_one({"email": email})
             if existing:
-                return render_template("register.html", error="Email already registered")
+                return render_template("register.html", error="Email already registered", email=email)
 
             # Hash and save
             password_hash = bcrypt.generate_password_hash(password).decode("utf-8")
@@ -488,7 +492,7 @@ def register():
             return render_template("login.html", success="Registration successful! Please login.")
         except Exception as exc:
             logger.error("Register error: %s", exc)
-            return render_template("register.html", error="An error occurred during registration")
+            return render_template("register.html", error="An error occurred during registration", email=email)
 
     return render_template("register.html")
 
@@ -560,7 +564,8 @@ def login():
                     {"_id": user_data["_id"]},
                     {"$set": {"last_active": datetime.now(timezone.utc)}}
                 )
-                if next_url:
+                # Always redirect to /home unless next_url is explicitly /chat (teaser query auto-submit)
+                if next_url and "/chat" in next_url:
                     if q_val:
                         if "?" in next_url:
                             target_url = f"{next_url}&q={q_val}"
@@ -607,7 +612,14 @@ def home_page():
     else:
         last_active_str = "Just now"
         
-    return render_template("home.html", name=profile.get("name", "Student"), readiness_score=readiness_score, skills_count=skills_count, last_active=last_active_str)
+    return render_template(
+        "home.html", 
+        name=profile.get("name", "Student"), 
+        readiness_score=readiness_score, 
+        skills_count=skills_count, 
+        last_active=last_active_str,
+        profile=profile
+    )
 
 
 @app.route("/api/resume-fit", methods=["GET"])
@@ -677,6 +689,9 @@ def profile():
                             "profile.goal": goal,
                             "profile_updated_at": datetime.now(timezone.utc),
                             "last_active": datetime.now(timezone.utc),
+                        },
+                        "$unset": {
+                            "interview_questions": ""
                         }
                     }
                 )
@@ -742,7 +757,7 @@ def resume_page():
             return render_template("resume.html", profile=profile_data)
             
         prompt = f"""You are an expert resume parsing assistant.
-Extract the candidate's skills, experience level, and career goal from this resume text.
+Extract the candidate's skills, experience level, career domain, projects, education details, career interests, and career goal from this resume text.
 
 Resume Text:
 {resume_text}
@@ -750,7 +765,11 @@ Resume Text:
 Return ONLY a JSON object with keys:
 - "skills" (comma-separated string of skills extracted)
 - "experience" (one of: Fresher/Junior/Mid-Level/Senior)
+- "domain" (one of the exact values: "Technology & Software Engineering", "Business & Management", "Healthcare & Life Sciences", "Creative & Design", "Engineering & Manufacturing", "Education & Social Sciences", "Legal & Compliance", "Skilled Trades", "Data Science & Analytics", "AI & Machine Learning")
 - "goal" (one sentence string of their career goal)
+- "projects" (comma-separated string of projects mentioned)
+- "education" (string summarizing major degrees and schools)
+- "interests" (comma-separated string of career interests)
 
 Do not add markdown formatting or extra dialogue. Return ONLY the JSON object."""
 
@@ -764,7 +783,11 @@ Do not add markdown formatting or extra dialogue. Return ONLY the JSON object.""
             parsed = json.loads(clean)
             skills_val = parsed.get("skills", "").strip()
             exp_val = parsed.get("experience", "").strip()
+            domain_val = parsed.get("domain", "").strip()
             goal_val = parsed.get("goal", "").strip()
+            projects_val = parsed.get("projects", "").strip()
+            education_val = parsed.get("education", "").strip()
+            interests_val = parsed.get("interests", "").strip()
             
             experience_mapping = {
                 "fresher": "Student / Academic",
@@ -774,6 +797,16 @@ Do not add markdown formatting or extra dialogue. Return ONLY the JSON object.""
             }
             mapped_exp = experience_mapping.get(exp_val.lower(), "Student / Academic")
             
+            valid_domains = [
+                "Technology & Software Engineering", "Business & Management", 
+                "Healthcare & Life Sciences", "Creative & Design", 
+                "Engineering & Manufacturing", "Education & Social Sciences", 
+                "Legal & Compliance", "Skilled Trades", 
+                "Data Science & Analytics", "AI & Machine Learning"
+            ]
+            if domain_val not in valid_domains:
+                domain_val = "Technology & Software Engineering"
+            
             if users is not None:
                 users.update_one(
                     {"_id": ObjectId(current_user.id)},
@@ -781,14 +814,21 @@ Do not add markdown formatting or extra dialogue. Return ONLY the JSON object.""
                         "$set": {
                             "profile.skills": skills_val,
                             "profile.experience": mapped_exp,
+                            "profile.domain": domain_val,
                             "profile.goal": goal_val,
+                            "profile.projects": projects_val,
+                            "profile.education": education_val,
+                            "profile.interests": interests_val,
                             "profile_updated_at": datetime.now(timezone.utc),
                             "last_active": datetime.now(timezone.utc),
+                        },
+                        "$unset": {
+                            "interview_questions": ""
                         }
                     }
                 )
-                flash(f"Resume analyzed successfully! Extracted: Skills: {skills_val}, Experience: {mapped_exp}, Goal: {goal_val}", "success")
-                return redirect(url_for("resume_page"))
+                flash(f"Resume analyzed successfully! Extracted: Domain: {domain_val}, Skills: {skills_val}, Experience: {mapped_exp}, Goal: {goal_val}", "success")
+                return redirect(url_for("dashboard"))
             else:
                 flash("Database connection not available", "danger")
         except Exception as exc:
@@ -811,10 +851,30 @@ def interview_page():
 def get_interview_questions():
     user_doc = get_user_doc(current_user.id) or {}
     profile = user_doc.get("profile", {})
-    goal = profile.get("goal", "").strip() or "General Software Development"
-    domain = profile.get("domain", "").strip() or "Technology"
+    
+    # Enforce profile existence
+    has_profile = profile.get("domain") or profile.get("skills") or profile.get("goal")
+    if not has_profile:
+        return jsonify({"error": "Profile is incomplete. Please complete your profile to generate interview questions."}), 400
 
-    prompt = f"Generate 5 interview questions for a candidate targeting the role of {goal} in {domain}. Mix behavioral and technical questions. Return ONLY a JSON array of 5 strings."
+    # Return cached questions if available
+    cached_questions = user_doc.get("interview_questions")
+    if cached_questions and isinstance(cached_questions, list) and len(cached_questions) > 0:
+        return jsonify({"questions": cached_questions})
+
+    goal = profile.get("goal", "").strip() or "General Development"
+    domain = profile.get("domain", "").strip() or "Technology"
+    skills = profile.get("skills", "").strip() or "General Software Engineering"
+    experience = profile.get("experience", "").strip() or "Student / Academic"
+
+    prompt = (
+        f"You are a technical and behavioral interviewer. Generate exactly 5 personalized interview questions for a candidate with the following profile details:\n"
+        f"- Career Domain: {domain}\n"
+        f"- Skills: {skills}\n"
+        f"- Experience Level: {experience}\n"
+        f"- Career Goal: {goal}\n\n"
+        f"Return ONLY a JSON array of 5 strings (e.g. [\"Q1\", \"Q2\", \"Q3\", \"Q4\", \"Q5\"]). Do not include markdown headers or extra conversational dialogue."
+    )
     messages = [{"role": "user", "content": prompt}]
 
     try:
@@ -824,17 +884,28 @@ def get_interview_questions():
             clean = clean.replace("'", '"')
         questions = json.loads(clean)
         if isinstance(questions, list) and len(questions) > 0:
+            # Cache it
+            users.update_one(
+                {"_id": ObjectId(current_user.id)},
+                {"$set": {"interview_questions": questions[:5]}}
+            )
             return jsonify({"questions": questions[:5]})
     except Exception as exc:
         logger.error("Failed to generate interview questions: %s", exc)
 
     fallbacks = [
-        f"How does your background align with the target role of {goal} in {domain}?",
-        "Can you describe a challenging technical project you recently worked on?",
-        "How do you prioritize your learning when adopting new tools or frameworks?",
-        "Describe a situation where you had to work with cross-functional partners or conflicting requirements.",
-        "What are your strategies for debugging or solving complex programming challenges?"
+        f"How does your experience with {skills} align with the role of {goal}?",
+        f"Can you describe a challenging project in the {domain} field that you recently worked on?",
+        f"How do you prioritize learning new skills within the {domain} domain?",
+        f"Describe a situation where you had to debug or troubleshoot a complex issue using {skills}.",
+        f"What is your ultimate goal as a {goal}, and how are you working towards it?"
     ]
+    
+    # Store fallbacks in cache too to prevent repeated failures
+    users.update_one(
+        {"_id": ObjectId(current_user.id)},
+        {"$set": {"interview_questions": fallbacks}}
+    )
     return jsonify({"questions": fallbacks})
 
 
@@ -893,6 +964,9 @@ def save_profile():
                         "profile": profile,
                         "profile_updated_at": datetime.now(timezone.utc),
                         "last_active": datetime.now(timezone.utc),
+                    },
+                    "$unset": {
+                        "interview_questions": ""
                     }
                 }
             )
@@ -1131,6 +1205,30 @@ Note:
                     "$set": {"last_active": now},
                 },
             )
+            
+            # Pre-generate 5 personalized interview questions using the profile parameters
+            try:
+                prompt_q = (
+                    f"You are a technical and behavioral interviewer. Generate exactly 5 personalized interview questions for a candidate with the following profile details:\n"
+                    f"- Career Domain: {domain}\n"
+                    f"- Skills: {skills}\n"
+                    f"- Experience Level: {experience}\n"
+                    f"- Career Goal: {goal}\n\n"
+                    f"Return ONLY a JSON array of 5 strings (e.g. [\"Q1\", \"Q2\", \"Q3\", \"Q4\", \"Q5\"]). Do not include markdown headers or extra conversational dialogue."
+                )
+                messages_q = [{"role": "user", "content": prompt_q}]
+                raw_q = call_watsonx(messages_q, student_profile)
+                clean_q = _strip_markdown_fences(raw_q)
+                if "'" in clean_q and '"' not in clean_q:
+                    clean_q = clean_q.replace("'", '"')
+                questions_list = json.loads(clean_q)
+                if isinstance(questions_list, list) and len(questions_list) > 0:
+                    users.update_one(
+                        {"_id": ObjectId(current_user.id)},
+                        {"$set": {"interview_questions": questions_list[:5]}}
+                    )
+            except Exception as eq:
+                logger.error("Failed to pre-generate interview questions in analyze API: %s", eq)
         except Exception as exc:
             logger.error("Failed to save analysis history: %s", exc)
 
@@ -1175,11 +1273,25 @@ def trends():
                 results = soup.find_all('div', class_='result')
                 count = 0
                 for res in results:
-                    snippet_el = res.find('a', class_='result__snippet')
-                    url_el = res.find('a', class_='result__url')
-                    if snippet_el and url_el:
+                    snippet_el = (
+                        res.find('a', class_='result__snippet') or 
+                        res.find(class_='result__snippet') or 
+                        res.find(class_='result-snippet')
+                    )
+                    link_el = (
+                        res.find('a', class_='result__link') or 
+                        res.find('a', class_='result__url') or 
+                        res.find('a')
+                    )
+                    
+                    if snippet_el:
                         snippet_text = snippet_el.text.strip()
-                        href = url_el.get('href', '')
+                    else:
+                        texts = [p.text.strip() for p in res.find_all(['p', 'span']) if p.text.strip()]
+                        snippet_text = " ".join(texts) if texts else res.text.strip()
+                        
+                    href = link_el.get('href', '') if link_el else ''
+                    if snippet_text and href:
                         raw_url = href
                         if 'uddg=' in href:
                             try:
