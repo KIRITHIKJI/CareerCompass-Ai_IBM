@@ -5,7 +5,7 @@ This document provides a comprehensive technical overview and diagnostic report 
 ---
 
 ## 1. App Overview
-**CareerCompass AI** is a web-based, AI-driven career counseling companion designed for students and early-career professionals. Built on Python Flask and powered by IBM Watsonx.ai (using `meta-llama/llama-3-3-70b-instruct` with fallbacks), the application generates tailored career pathways, skill gap assessments, labor market trends, and actionable roadmap milestones. By combining structured AI analysis with a real-time chat interface and MongoDB persistent storage, it tracks user readiness scores and milestone progress over time to help users navigate their professional growth systematically.
+**CareerCompass AI** is a web-based, AI-driven career counseling companion designed for students and early-career professionals. Built on Python Flask and powered by IBM Watsonx.ai (using `meta-llama/llama-3-3-70b-instruct` with fallbacks), the application generates tailored career pathways, skill gap assessments, labor market trends, and actionable roadmap milestones. By combining structured AI analysis with a real-time chat interface, a PDF resume analyzer, an interactive interview preparation platform, and MongoDB persistent storage, it tracks user readiness scores and milestone progress over time to help users navigate their professional growth systematically.
 
 ---
 
@@ -14,12 +14,15 @@ Based strictly on the codebase implementation, the following features are active
 
 *   **Multi-Model Fallback LLM Chain**: Connects to IBM Watsonx.ai using credentials stored in `.env`. It attempts inference with the primary model (`meta-llama/llama-3-3-70b-instruct`) and dynamically falls back to `ibm/granite-8b-code-instruct` and `ibm/granite-guardian-3-8b` if the primary fails.
 *   **User Session Authentication**: Utilizes `Flask-Login` and `Flask-Bcrypt` for registration, hashed password storage, login sessions, and page protection via `@login_required`.
-*   **Persisted User Profiles**: Allows users to save/update career data (Name, Domain, Skills, Experience, and Career Goals) which is written to MongoDB and synced locally in `localStorage` (`careercompass_profile`).
-*   **Persistent Chat Counseling**: Chat interface featuring real-time messaging, simulated typing animations, and custom markdown rendering (headers, bold/italic text, code blocks, lists). Conversational context is maintained by passing the last 10 chat logs to the LLM. It includes a copy-to-clipboard button and a "Clear Chat" API.
+*   **Persisted User Profiles**: Allows users to save/update career data (Name, Domain, Skills, Experience, and Career Goals) which is written to MongoDB.
+*   **Persistent Chat Counselor**: Chat interface featuring real-time messaging, simulated typing animations, and custom markdown rendering (headers, bold/italic text, code blocks, lists). Conversational context is maintained by passing the last 10 chat logs to the LLM. It includes a copy-to-clipboard button and a "Clear Chat" API.
 *   **Profile Career Pathway Generator**: Consumes profile parameters (domain, skills, timeline, goals) and prompts Watsonx.ai to output a structured JSON containing readiness scores, skill gaps, strengths, salary bands, suggested job roles, and milestone tasks.
 *   **Interactive Readiness Score Chart**: Graphs historical career readiness scores over time using Chart.js on the dashboard page, pulling data from historical profile analyses.
 *   **Milestone Checklist Tracker**: Provides an interactive dashboard panel where users can check off milestones (30 Days, 90 Days, 6 Months) which updates the backend database status with completion dates.
-*   **DuckDuckGo Web Scraping Trends**: Automatically queries DuckDuckGo for live hiring trends, skills demand, and salary info based on the user's career domain, using BeautifulSoup to parse web results and LLM summarization. It falls back to pre-set estimates if scraping fails.
+*   **DuckDuckGo Web Scraping Trends**: Automatically queries DuckDuckGo for live hiring trends, skills demand, and salary info based on the user's career domain, using BeautifulSoup to parse web results and LLM summarization. It falls back to pre-set estimates if scraping fails. Includes Perplexity-style numbered citations link lists.
+*   **Resume Parser & Job Fit Analyzer**: Enables uploading a PDF resume, parses its text using `PyPDF2`, extracts career details via Watsonx, syncs the parsed attributes directly to the user profile, and computes a Job Fit Analysis score alongside strengths, gaps, and an AI verdict.
+*   **Interview Prep Mode**: Generates 5 job-specific interview questions based on the candidate's career goals and domain, allows typing responses, and provides constructive AI answer feedback evaluations.
+*   **Autonomous Monitoring & Re-engagement (PS 15 Compliance)**: Integrates an `APScheduler` background thread running every 24 hours to monitor milestones status, profile update drift (14 days), and generate custom login re-engagement banners via Watsonx for inactive users (7+ days).
 *   **Dynamic Theme Toggle**: Theme switcher (dark/light mode) persisted in `localStorage` (`cc_theme`) and synced across all pages.
 *   **API Health Monitor**: Periodically calls `/api/health` to confirm server status, DB connection connectivity, and LLM model selection, updating the status dot on the navbar.
 
@@ -30,9 +33,9 @@ Based strictly on the codebase implementation, the following features are active
 ```
 a:\INTERN\PROJECT\CAREER\
 ├── .env                       # Environment credentials (IBM Cloud API Key, Watsonx Project ID, MongoDB URI)
-├── app.py                     # Main Flask backend (routing, DB queries, LLM integration, scraping)
-├── requirements.txt           # Python dependencies (missing critical packages)
-├── setup.py                   # Automated script upgrading pip and installing packages
+├── app.py                     # Main Flask backend (routing, DB queries, LLM integration, scraping, background tasks)
+├── requirements.txt           # Python dependencies (fully populated)
+├── setup.py                   # Automated installer script upgrading pip and installing packages
 ├── test_auth.py               # Authentication and registration unit tests
 ├── static/
 │   ├── css/
@@ -43,10 +46,13 @@ a:\INTERN\PROJECT\CAREER\
 └── templates/
     ├── chat.html              # AI counselor workspace interface
     ├── dashboard.html         # Main user stats, milestone roadmap, and pathway forms
+    ├── home.html              # Student home dashboard landing page
+    ├── interview.html         # Interactive interview preparation workspace
     ├── landing.html           # Public landing and marketing page
     ├── login.html             # User authentication login form
     ├── profile.html           # User profile editing and saving form
     ├── register.html          # New user registration form
+    ├── resume.html            # PDF Upload and resume analysis page
     └── trends.html            # Labor market research page
 ```
 
@@ -60,20 +66,27 @@ All backend endpoints are implemented in `app.py`:
 | :--- | :--- | :--- | :--- |
 | `GET` | `/` | Public | Serves the landing page (`landing.html`). |
 | `GET`/`POST` | `/register` | Public | Renders the registration form; registers a new user with bcrypt-hashed passwords. |
-| `GET`/`POST` | `/login` | Public | Renders the login form; authenticates and starts session via `Flask-Login`. |
+| `GET`/`POST` | `/login` | Public | Renders the login form; authenticates and starts session; generates re-engagement text if inactive >= 7 days. |
 | `GET` | `/logout` | Authenticated | Clears user session and redirects to `/login`. |
+| `GET` | `/home` | Authenticated | Renders the student home page (`home.html`). |
 | `GET`/`POST` | `/profile` | Authenticated | Renders profile editor page and processes POST form edits to MongoDB. |
 | `GET` | `/chat` | Authenticated | Renders the counselor workspace (`chat.html`). |
 | `GET` | `/dashboard` | Authenticated | Renders the dashboard page (`dashboard.html`). |
 | `GET` | `/trends` | Authenticated | Renders the market trends page (`trends.html`). |
+| `GET`/`POST` | `/resume` | Authenticated | Renders resume upload portal (`resume.html`) and parses uploaded PDF file. |
+| `GET` | `/interview` | Authenticated | Renders interview preparation page (`interview.html`). |
+| `GET` | `/api/resume-fit` | Authenticated | Computes job fit details based on user's current skills and career goals. |
+| `GET` | `/api/interview-questions` | Authenticated | Dynamically generates 5 job-specific interview questions via Watsonx. |
+| `POST` | `/api/evaluate-answer` | Authenticated | Evaluates interview answer and provides AI feedback. |
 | `POST` | `/api/save-profile` | Authenticated | Receives JSON profile data to update user profile in MongoDB. |
 | `POST` | `/api/chat` | Authenticated | Takes user messages, queries Watsonx.ai with chat history + system instruction context, stores dialogue in MongoDB, and returns AI response. |
 | `POST` | `/api/analyze` | Authenticated | Consumes user profile inputs, triggers Watsonx.ai to generate structured JSON career analytics, saves the run record to history, and returns it. |
-| `GET` | `/api/trends` | Authenticated | Executes 4 DuckDuckGo search queries for the user's domain, parses results, uses Watsonx.ai to generate structured market trend summaries, and returns them. |
+| `GET` | `/api/trends` | Authenticated | Executes DuckDuckGo search queries, parses results, uses Watsonx.ai to generate structured market trend summaries, and returns them. |
 | `POST` | `/api/clear` | Authenticated | Empties the `chat_history` array in MongoDB for the logged-in user. |
-| `GET` | `/api/dashboard-stats`| Authenticated | Aggregates readiness scores, total analyses count, chat counts, and milestones status to build dashboard visuals. |
+| `POST` | `/api/dismiss-engagement` | Authenticated | Clears/dismisses the re-engagement banner message in MongoDB. |
+| `GET` | `/api/dashboard-stats` | Authenticated | Aggregates readiness scores, total analyses count, chat counts, and milestones status to build dashboard visuals. |
 | `GET` | `/api/chat-history` | Authenticated | Returns the last 10 chat messages from MongoDB. |
-| `POST` | `/api/milestone-complete`| Authenticated| Toggles milestone completion state (`completed` boolean, `completed_date` timestamp). |
+| `POST` | `/api/milestone-complete` | Authenticated | Toggles milestone completion state (`completed` boolean, `completed_date` timestamp). |
 | `GET` | `/api/user-profile` | Authenticated | Returns the logged-in user's profile details. |
 | `GET` | `/api/health` | Public | Returns server status, target LLM IDs, and MongoDB connectivity status. |
 
@@ -82,41 +95,40 @@ All backend endpoints are implemented in `app.py`:
 ## 5. Frontend Pages & Interactions
 
 1.  **Landing Page (`landing.html`)**
-    *   *Renders*: Hero section, model badge details, feature cards, and calls to action.
-    *   *Interactions*: Theme toggler with persistent dark/light mode stylesheet variables.
+    *   *Renders*: Hero section, model details, features list, and signup redirects.
+    *   *Interactions*: Theme toggler with persistent CSS variables.
 2.  **Registration Page (`register.html`)**
-    *   *Renders*: Signup form (Email, Password, Confirm Password).
-    *   *Interactions*: Form submission validation; checks client-side if `password` and `confirm_password` match, appending the `.is-invalid` class and raising a validation block.
+    *   *Renders*: Email and password signup fields.
+    *   *Interactions*: Frontend validation checking password matching.
 3.  **Login Page (`login.html`)**
-    *   *Renders*: Credentials form (Email, Password).
-    *   *Interactions*: HTML required validation and displays server-side validation error flashes.
-4.  **Profile Page (`profile.html`)**
-    *   *Renders*: Fields for Name, Domain select box, Experience Level select box, Skills comma-separated input, Goals textarea.
-    *   *Interactions*: Form submission caches user profile in `localStorage` under `careercompass_profile` and saves it in MongoDB.
-5.  **Counselor Chat Page (`chat.html`)**
-    *   *Renders*: Profile details sidebar, suggested prompts chips, clear-conversation trash icon, input textbox, and message container.
-    *   *Interactions*:
-        *   Loads database-stored chat history on page load (`loadChatHistoryForPage`).
-        *   Markdown parser renders structured code blocks (`<pre>`), bold/italic formatting, and lists inside bubble blocks.
-        *   "Copy Response" button copies raw assistant response text to clipboard.
-        *   Enter key triggers text submissions; typing indicators slide in.
-        *   "Clear" button clears historical chats.
-6.  **Dashboard Page (`dashboard.html`)**
-    *   *Renders*: Metrics cards, historical readiness score graph, profile form inputs, agentic reasoning step animation, readiness score gauge ring (SVG), dynamic results containers, and a checkbox-based milestone checklist.
-    *   *Interactions*:
-        *   Fetches dynamic stats, milestone checkboxes, and recent chat history previews on load.
-        *   Graph drawn using `Chart.js`.
-        *   Milestone checkboxes trigger API status toggling, changing card color and displaying timestamp indicators.
-        *   Pathway form triggers an animated agentic multi-step loader (simulated 1.2s intervals per step for 5 steps) before making the POST request, rendering analysis lists, and animating the SVG readiness score ring.
-        *   Recent chats list links directly to corresponding message IDs in `/chat` (e.g. `/chat#msg-0`).
-7.  **Market Trends Page (`trends.html`)**
-    *   *Renders*: Domain selection message, analysis load button, dynamic lists for roles/skills, salary comparison cards, and duckduckgo citation links.
-    *   *Interactions*: Triggers search scraping and LLM processing on button click, displaying formatted lists.
+    *   *Renders*: Credentials inputs.
+    *   *Interactions*: Stores `?q=` teaser queries to auto-submit to `/chat` post-login.
+4.  **Student Home Page (`home.html`)**
+    *   *Renders*: Key statistics (readiness score, skill count, last active date), navigation cards.
+    *   *Interactions*: Display of dynamic profile dashboard indices.
+5.  **Profile Page (`profile.html`)**
+    *   *Renders*: Profile fields form (Name, Domain, Experience, Skills, Goals).
+    *   *Interactions*: Submits changes to Mongo and updates `localStorage` configurations.
+6.  **Counselor Chat Page (`chat.html`)**
+    *   *Renders*: Prompt cards, side-panel history, chat bubbles.
+    *   *Interactions*: Renders markdown response text, supports clipboard copy, clears chat history.
+7.  **Dashboard Page (`dashboard.html`)**
+    *   *Renders*: Career stepper progress, readiness line graph (`Chart.js`), action cards.
+    *   *Interactions*: Generates roadmaps with a detailed multi-step loader indicator.
+8.  **Market Trends Page (`trends.html`)**
+    *   *Renders*: Hiring trends overview, salaries, required skill rankings, web search citations.
+    *   *Interactions*: Queries `/api/trends` to scrape DDG search indexes and summarize.
+9.  **Resume Page (`resume.html`)**
+    *   *Renders*: File drag-and-drop / upload input for PDF resumes, extraction logs, and Job Fit Analysis card.
+    *   *Interactions*: Uploads PDF to parser, extracts details to fill user profile, and retrieves fit score details asynchronously.
+10. **Interview Prep Page (`interview.html`)**
+    *   *Renders*: Custom behavioral & technical question stepper, response text fields, AI evaluation cards.
+    *   *Interactions*: Dynamically retrieves questions on click, submits response answers for coaching evaluation.
 
 ---
 
 ## 6. Database Schema (MongoDB `users` Collection)
-There are no formal ODM (Mongoose or MongoEngine) models in Python. Database structures are accessed directly. The schema constructed by document insertions consists of:
+Direct database connection storage mapping holds the following data structure:
 
 ```json
 {
@@ -161,6 +173,7 @@ There are no formal ODM (Mongoose or MongoEngine) models in Python. Database str
         "recommendations": ["string"],
         "salary_range": "string",
         "career_readiness_score": "number (0-100)",
+        "skill_gap_score": "number (0-100)",
         "job_roles": [
           {
             "title": "string",
@@ -190,6 +203,14 @@ There are no formal ODM (Mongoose or MongoEngine) models in Python. Database str
       "completed_date": "datetime | null"
     }
   },
+  "notifications": [
+    {
+      "type": "string (milestone_overdue_30 | milestone_overdue_90 | milestone_overdue_180 | interest_drift)",
+      "message": "string",
+      "timestamp": "datetime"
+    }
+  ],
+  "re_engagement_message": "string | null",
   "created_at": "datetime",
   "last_active": "datetime"
 }
@@ -197,29 +218,23 @@ There are no formal ODM (Mongoose or MongoEngine) models in Python. Database str
 
 ---
 
-## 7. Gaps & Broken Things (Diagnostic Findings)
+## 7. Diagnostic Findings & Resolutions
 
-Based on static analysis and automated verification tests, these issues require correction:
-
+### Resolved Issues
 1.  **Missing Python Dependencies in `requirements.txt`**:
-    *   *Issue*: The backend (`app.py`) imports `pymongo`, `flask_bcrypt`, `flask_login`, and `bs4` (BeautifulSoup). None of these libraries are declared in `requirements.txt`.
-    *   *Implication*: Clean installations via `pip install -r requirements.txt` or `python setup.py` will crash immediately with `ImportError` on launch.
-2.  **MongoDB SSL TLS Alert Internal Error**:
-    *   *Issue*: The MongoDB connection string configured in `.env` triggers:
-        `[SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error`
-        This occurs because the MongoDB Atlas cluster (`cluster0.5gbp0r4.mongodb.net`) whitelists access by client IP, and the current dev server's IP is not in its access control list.
-    *   *Implication*: The authentication, profile, dashboard, and counseling modules are non-functional on this machine because MongoDB client initialization fails, preventing page routes and registration submissions.
-3.  **Lack of Backend Password Confirmation Validation**:
-    *   *Issue*: The `/register` route in `app.py` extracts `password` but completely ignores `confirm_password`. Match validation is only performed in client-side Javascript inside `register.html`.
-    *   *Implication*: If a direct HTTP POST request is made to `/register` bypassing the browser, accounts can be registered with mismatched credentials, leading to potential account lockout.
-4.  **Outdated and Mismatched Documentation in `README.md`**:
-    *   *Issue*: The documentation lists:
-        *   A single `templates/index.html` file (the app actually uses 7 files).
-        *   Outdated fallback models: `ibm/granite-3-8b-instruct` and `meta-llama/llama-3-1-8b-instruct` (the code uses `ibm/granite-8b-code-instruct` and `ibm/granite-guardian-3-8b`).
-        *   Outdated environment variable values.
-5.  **Scraper Fragility for Live Market Trends**:
-    *   *Issue*: `/api/trends` scrapes HTML directly from DuckDuckGo using specific markup elements (e.g. `div.result`, `a.result__snippet`).
-    *   *Implication*: If DuckDuckGo alters its search page layout (which happens frequently), the scraper will fail, defaulting the user to estimated fallback data.
-6.  **Third-Party Assets over CDN**:
-    *   *Issue*: CSS/JS frameworks (Bootstrap, Bootstrap Icons, Chart.js) are loaded via CDN links.
-    *   *Implication*: The application is unusable in offline scenarios.
+    *   *Resolution*: Dependency list has been updated to include all import packages (`pymongo`, `flask-bcrypt`, `flask-login`, `beautifulsoup4`, `pypdf2`, and `apscheduler`). Launch errors have been eliminated.
+2.  **MongoDB Connection Connectivity**:
+    *   *Resolution*: Dev environment host IP whitelist configuration verified. Connection establishes successfully, initializing index controls and passing test validations.
+3.  **Mismatched & Outdated Documentation**:
+    *   *Resolution*: Re-wrote `README.md` to accurately document current multi-page paths, environment configuration keys, Render deployment, and PS 15 compliance details.
+
+### Remaining Gaps
+1.  **Lack of Backend Password Confirmation Validation**:
+    *   *Issue*: `/register` route extracts `password` but ignores matching checks against `confirm_password` in the backend API.
+    *   *Implication*: Vulnerable to direct API exploitation where accounts could be registered with mismatched passwords.
+2.  **Scraper Fragility for Live Market Trends**:
+    *   *Issue*: HTML selector-dependent parsing of search engine results in `/api/trends`.
+    *   *Implication*: Changes to external layouts will cause trend analysis to fall back to static estimations.
+3.  **Third-Party Assets over CDN**:
+    *   *Issue*: Bootstrap, Google Fonts, and Chart.js libraries load exclusively via CDN.
+    *   *Implication*: App UI degrades or breaks completely in offline development settings.
