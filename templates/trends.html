@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trends – CareerCompass AI</title>
+  <meta name="description" content="Live labor market trends, job roles, skills, and salaries compiled from real-time web searches." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>" />
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg sticky-top" id="mainNav">
+  <div class="container-fluid px-4">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="/">
+      <span class="brand-icon">🧭</span>
+      <span class="brand-text">CareerCompass <span class="brand-ai">AI</span></span>
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav me-auto ms-3">
+        <li class="nav-item"><a class="nav-link" href="/home"><i class="bi bi-house-door-fill me-1"></i>Home</a></li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" id="profileDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-person-fill me-1"></i>Profile
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="profileDropdown">
+            <li><a class="dropdown-item" href="/profile"><i class="bi bi-person-lines-fill me-2"></i>My Profile</a></li>
+            <li><a class="dropdown-item" href="/resume"><i class="bi bi-file-earmark-person-fill me-2"></i>Resume Analyzer</a></li>
+          </ul>
+        </li>
+        <li class="nav-item"><a class="nav-link" href="/interview"><i class="bi bi-question-circle-fill me-1"></i>Interview Prep</a></li>
+        <li class="nav-item"><a class="nav-link" href="/chat"><i class="bi bi-chat-dots-fill me-1"></i>Chat</a></li>
+        <li class="nav-item"><a class="nav-link" href="/dashboard"><i class="bi bi-bar-chart-fill me-1"></i>Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link active" href="/trends"><i class="bi bi-graph-up-arrow me-1"></i>Trends</a></li>
+      </ul>
+      <div class="d-flex align-items-center gap-3">
+        <!-- Thinking Indicator -->
+        <span id="thinking-indicator" class="d-none me-2">
+          <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
+          AI is thinking…
+        </span>
+        <span class="status-dot" id="statusDot" title="AI Status"></span>
+        <span class="status-text me-2" id="statusText">Ready</span>
+        <a href="/logout" class="btn btn-outline-danger btn-sm"><i class="bi bi-box-arrow-right me-1"></i>Logout</a>
+        <button class="btn btn-icon" id="darkModeToggle" title="Toggle Mode">
+          <i class="bi bi-moon-stars-fill"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- TRENDS SECTION -->
+<section class="section-wrapper my-auto">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-icon"><i class="bi bi-graph-up-arrow"></i></div>
+      <h1 class="section-title">Labor Market Trends</h1>
+      <p class="section-subtitle">Real-time web research on hiring trends, required skills, and salary benchmarks for your domain.</p>
+    </div>
+
+    <!-- Generate trends action -->
+    <div class="text-center mb-5">
+      <button id="load-trends-btn" class="btn btn-primary btn-lg px-4 py-2 shadow-sm">
+        <i class="bi bi-arrow-repeat me-2"></i>Analyze Live Market Trends
+      </button>
+    </div>
+
+    <!-- Trends Loading spinner -->
+    <div id="trends-loading" class="text-center py-5 d-none">
+      <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
+      <p class="text-muted">Searching live labor market databases and compiling trends analysis...</p>
+    </div>
+
+    <!-- Trends Error alerts -->
+    <div id="trends-error" class="alert alert-danger d-none animate-in" role="alert"></div>
+
+    <!-- Trends Content Wrapper -->
+    <div id="trends-content" class="d-none">
+      <div class="row g-4">
+        <!-- Left Column: Roles and Skills -->
+        <div class="col-lg-8">
+          <!-- In-Demand Roles -->
+          <div class="card p-4 mb-4">
+            <h4 class="dashboard-section-title"><i class="bi bi-briefcase text-primary me-2"></i>In-Demand Job Roles</h4>
+            <div class="row g-3 mt-1" id="roles-container"></div>
+          </div>
+
+          <!-- Top Skills -->
+          <div class="card p-4 mb-4">
+            <h4 class="dashboard-section-title"><i class="bi bi-award text-success me-2"></i>Top Skills Employers Want</h4>
+            <div class="d-flex flex-wrap gap-2 mt-2" id="skills-container"></div>
+          </div>
+
+          <!-- Salaries -->
+          <div class="card p-4 mb-4">
+            <h4 class="dashboard-section-title"><i class="bi bi-cash-coin text-warning me-2"></i>Indian Salary Ranges (₹ LPA)</h4>
+            <div class="row g-3 mt-1" id="salaries-container">
+              <!-- Fresher -->
+              <div class="col-md-4">
+                <div class="salary-card p-3 border rounded text-start" style="border-left: 4px solid var(--accent-green) !important;">
+                  <div class="text-muted small fw-semibold">Fresher</div>
+                  <div class="fs-4 fw-bold mt-2" id="salary-fresher">—</div>
+                </div>
+              </div>
+              <!-- Mid-Level -->
+              <div class="col-md-4">
+                <div class="salary-card p-3 border rounded text-start" style="border-left: 4px solid var(--accent-orange) !important;">
+                  <div class="text-muted small fw-semibold">Mid-Level</div>
+                  <div class="fs-4 fw-bold mt-2" id="salary-mid">—</div>
+                </div>
+              </div>
+              <!-- Senior -->
+              <div class="col-md-4">
+                <div class="salary-card p-3 border rounded text-start" style="border-left: 4px solid var(--accent-purple) !important;">
+                  <div class="text-muted small fw-semibold">Senior</div>
+                  <div class="fs-4 fw-bold mt-2" id="salary-senior">—</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Outlook and Actions -->
+        <div class="col-lg-4">
+          <!-- Market Outlook -->
+          <div class="card p-4 mb-4" style="border-left: 4px solid var(--accent-cyan) !important;">
+            <h4 class="dashboard-section-title"><i class="bi bi-graph-up text-accent-cyan me-2"></i>Market Outlook</h4>
+            <p class="text-muted small mb-0 mt-2" id="outlook-text" style="line-height: 1.65;"></p>
+          </div>
+
+          <!-- Action Tip -->
+          <div class="card p-4 mb-4" style="border-left: 4px solid var(--accent-purple) !important;">
+            <h4 class="dashboard-section-title"><i class="bi bi-lightning-charge text-primary me-2"></i>Weekly Action Tip</h4>
+            <div class="p-3 bg-secondary-pill rounded mt-2" style="background: var(--bg-secondary);">
+              <p class="text-primary fw-bold small mb-1">Do this this week:</p>
+              <p class="text-muted small mb-0" id="action-tip-text" style="line-height: 1.5;"></p>
+            </div>
+          </div>
+
+          <!-- Sources -->
+          <div class="card p-4 mb-4" id="sources-card">
+            <h4 class="dashboard-section-title"><i class="bi bi-link-45deg text-secondary me-2"></i>Verified Sources</h4>
+            <ul class="list-group list-group-flush bg-transparent mt-2" id="sources-container"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="site-footer mt-auto py-3">
+  <div class="container text-center text-muted small">
+    <p class="mb-0">&copy; 2026 CareerCompass AI. All rights reserved.</p>
+  </div>
+</footer>
+
+<!-- Theme Script -->
+<script>
+  const htmlEl = document.documentElement;
+  const themeToggle = document.getElementById("darkModeToggle");
+  const currentTheme = localStorage.getItem("cc_theme") || "dark";
+
+  function setTheme(theme) {
+    htmlEl.setAttribute("data-bs-theme", theme);
+    htmlEl.setAttribute("data-theme", theme);
+    localStorage.setItem("cc_theme", theme);
+    const icon = themeToggle ? themeToggle.querySelector("i") : null;
+    if (icon) {
+      icon.className = theme === "dark" ? "bi bi-sun-fill" : "bi bi-moon-stars-fill";
+    }
+  }
+
+  if (themeToggle) {
+    themeToggle.addEventListener("click", () => {
+      const targetTheme = htmlEl.getAttribute("data-bs-theme") === "dark" ? "light" : "dark";
+      setTheme(targetTheme);
+    });
+  }
+
+  setTheme(currentTheme);
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>

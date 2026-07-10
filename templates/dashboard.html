@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard – CareerCompass AI</title>
+  <meta name="description" content="Your personalised career intelligence dashboard — track readiness, skill gaps, and milestones with AI-powered analysis." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>" />
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg sticky-top" id="mainNav">
+  <div class="container-fluid px-4">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="/">
+      <span class="brand-icon">🧭</span>
+      <span class="brand-text">CareerCompass <span class="brand-ai">AI</span></span>
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav me-auto ms-3">
+        <li class="nav-item"><a class="nav-link" href="/home"><i class="bi bi-house-door-fill me-1"></i>Home</a></li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" id="profileDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-person-fill me-1"></i>Profile
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="profileDropdown">
+            <li><a class="dropdown-item" href="/profile"><i class="bi bi-person-lines-fill me-2"></i>My Profile</a></li>
+            <li><a class="dropdown-item" href="/resume"><i class="bi bi-file-earmark-person-fill me-2"></i>Resume Analyzer</a></li>
+          </ul>
+        </li>
+        <li class="nav-item"><a class="nav-link" href="/interview"><i class="bi bi-question-circle-fill me-1"></i>Interview Prep</a></li>
+        <li class="nav-item"><a class="nav-link" href="/chat"><i class="bi bi-chat-dots-fill me-1"></i>Chat</a></li>
+        <li class="nav-item"><a class="nav-link active" href="/dashboard"><i class="bi bi-bar-chart-fill me-1"></i>Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link" href="/trends"><i class="bi bi-graph-up-arrow me-1"></i>Trends</a></li>
+      </ul>
+      <div class="d-flex align-items-center gap-3">
+        <!-- Thinking Indicator -->
+        <span id="thinking-indicator" class="d-none me-2">
+          <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
+          AI is thinking…
+        </span>
+        <span class="status-dot" id="statusDot" title="AI Status"></span>
+        <span class="status-text me-2" id="statusText">Ready</span>
+        <a href="/logout" class="btn btn-outline-danger btn-sm"><i class="bi bi-box-arrow-right me-1"></i>Logout</a>
+        <button class="btn btn-icon" id="darkModeToggle" title="Toggle Mode">
+          <i class="bi bi-moon-stars-fill"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN DASHBOARD CONTENT -->
+<section class="section-wrapper" id="dashboard-section">
+  <div class="container">
+
+    <div class="section-header">
+      <div class="section-icon"><i class="bi bi-bar-chart-fill"></i></div>
+      <h1 class="section-title">Career Intelligence Dashboard</h1>
+      <p class="section-subtitle" id="dashboardGreeting">Personalised insights just for you.</p>
+    </div>
+
+    {% if re_engagement_message %}
+    <div class="alert alert-info alert-dismissible fade show mb-4 animate-in" role="alert" style="border: 1px solid var(--accent-cyan); border-left: 5px solid var(--accent-cyan); background-color: rgba(6, 182, 212, 0.08); color: var(--text-primary);" id="re-engagement-alert">
+      <div class="d-flex align-items-center gap-3">
+        <div class="fs-3"><i class="bi bi-compass-fill" style="color: var(--accent-cyan);"></i></div>
+        <div style="font-size: 0.95rem; line-height: 1.5; padding-right: 20px;">
+          {{ re_engagement_message }}
+        </div>
+      </div>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" id="dismiss-re-engagement-btn"></button>
+    </div>
+    {% endif %}
+
+    <div class="row g-4">
+      <!-- LEFT COLUMN (75% Width) -->
+      <div class="col-lg-9 col-md-12">
+
+        <!-- ═══ STAT CARDS (Always Visible) ═══ -->
+    <div class="stat-cards-grid mb-5" id="stat-cards-grid">
+      <!-- Card 1: Career Readiness -->
+      <div class="stat-card stat-card--purple" id="stat-readiness">
+        <div class="stat-card__icon"><i class="bi bi-speedometer2"></i></div>
+        <div class="stat-card__value" id="stat-readiness-value">—</div>
+        <div class="stat-card__label">Career Readiness</div>
+        <div class="stat-card__sub" id="stat-readiness-date">Not analysed yet</div>
+      </div>
+      <!-- Card 2: Total Analyses -->
+      <div class="stat-card stat-card--cyan" id="stat-analyses">
+        <div class="stat-card__icon"><i class="bi bi-cpu-fill"></i></div>
+        <div class="stat-card__value" id="stat-analyses-value">0</div>
+        <div class="stat-card__label">Pathway Generations</div>
+        <div class="stat-card__sub">Total analyses run</div>
+      </div>
+      <!-- Card 3: Skills Count -->
+      <div class="stat-card stat-card--green" id="stat-skills">
+        <div class="stat-card__icon"><i class="bi bi-lightning-charge-fill"></i></div>
+        <div class="stat-card__value" id="stat-skills-value">0</div>
+        <div class="stat-card__label">Skills in Profile</div>
+        <div class="stat-card__sub">From your profile</div>
+      </div>
+      <!-- Card 4: Chat Messages -->
+      <div class="stat-card stat-card--orange" id="stat-chats">
+        <div class="stat-card__icon"><i class="bi bi-chat-dots-fill"></i></div>
+        <div class="stat-card__value" id="stat-chats-value">0</div>
+        <div class="stat-card__label">Conversations</div>
+        <div class="stat-card__sub">Chat messages</div>
+      </div>
+      <!-- Card 5: Skill Readiness -->
+      <div class="stat-card stat-card--purple" id="stat-skill-readiness">
+        <div class="stat-card__icon"><i class="bi bi-shield-check"></i></div>
+        <div class="stat-card__value" id="stat-skill-readiness-value">—</div>
+        <div class="stat-card__label">Skill Readiness</div>
+        <div class="stat-card__sub" id="stat-skill-readiness-sub">Compared to goal</div>
+      </div>
+    </div>
+
+    <!-- ═══ SCORE HISTORY CHART ═══ -->
+    <div class="card p-4 mb-5" id="score-history-card">
+      <h4 class="dashboard-section-title"><i class="bi bi-graph-up me-2" style="color:var(--accent-cyan)"></i>Readiness Score Over Time</h4>
+      <div id="score-chart-placeholder" class="text-center py-4 text-muted" style="display:none;">
+        <i class="bi bi-bar-chart-line" style="font-size:2.5rem;opacity:0.3;"></i>
+        <p class="mt-2 mb-0">Run pathway analysis more than once to see your progress</p>
+      </div>
+      <div id="score-chart-wrapper" style="position:relative;height:280px;display:none;">
+        <canvas id="scoreHistoryChart"></canvas>
+      </div>
+    </div>
+
+    <!-- ═══ PRE-FILLED FORM CARD ═══ -->
+    <div class="card p-4 mb-5 form-card" id="pathway-form-card" style="border-top:4px solid var(--accent-purple) !important;">
+      <h4 class="dashboard-section-title"><i class="bi bi-sliders me-2" style="color:var(--accent-purple)"></i>Generate Career Pathway</h4>
+
+      <form id="pathway-form" autocomplete="off">
+        <div class="row g-3">
+          <!-- Full Name -->
+          <div class="col-md-6">
+            <label class="form-label" for="form-name">Full Name</label>
+            <input type="text" class="form-control" id="form-name" placeholder="Your full name" value="{{ profile.get('name', '') }}" />
+          </div>
+          <!-- Career Domain -->
+          <div class="col-md-6">
+            <label class="form-label" for="form-domain">Career Domain</label>
+            <select class="form-select" id="form-domain">
+              <option value="Technology & Software Engineering">Technology & Software Engineering</option>
+              <option value="Business & Management">Business & Management</option>
+              <option value="Healthcare & Life Sciences">Healthcare & Life Sciences</option>
+              <option value="Creative & Design">Creative & Design</option>
+              <option value="Engineering & Manufacturing">Engineering & Manufacturing</option>
+              <option value="Education & Social Sciences">Education & Social Sciences</option>
+              <option value="Legal & Compliance">Legal & Compliance</option>
+              <option value="Skilled Trades">Skilled Trades</option>
+              <option value="Data Science & Analytics">Data Science & Analytics</option>
+              <option value="AI & Machine Learning">AI & Machine Learning</option>
+            </select>
+          </div>
+          <!-- Experience Level -->
+          <div class="col-md-6">
+            <label class="form-label" for="form-experience">Experience Level</label>
+            <select class="form-select" id="form-experience">
+              <option value="Student / No Experience">Student / No Experience</option>
+              <option value="Fresher (0-1 year)">Fresher (0-1 year)</option>
+              <option value="Junior (1-3 years)">Junior (1-3 years)</option>
+              <option value="Mid-Level (3-5 years)">Mid-Level (3-5 years)</option>
+              <option value="Senior (5-8 years)">Senior (5-8 years)</option>
+              <option value="Expert (8+ years)">Expert (8+ years)</option>
+            </select>
+          </div>
+          <!-- Target Job Timeline -->
+          <div class="col-md-6">
+            <label class="form-label" for="form-timeline">Target Job Timeline</label>
+            <select class="form-select" id="form-timeline">
+              <option value="6 Months" selected>6 Months</option>
+              <option value="3 Months">3 Months</option>
+              <option value="1 Year">1 Year</option>
+              <option value="2 Years">2 Years</option>
+            </select>
+          </div>
+          <!-- Skills -->
+          <div class="col-md-6">
+            <label class="form-label" for="form-skills">Skills</label>
+            <input type="text" class="form-control" id="form-skills" placeholder="e.g. Python, React, SQL" value="{{ profile.get('skills', '') }}" />
+          </div>
+          <!-- Preferred Work Type -->
+          <div class="col-md-6">
+            <label class="form-label" for="form-worktype">Preferred Work Type</label>
+            <select class="form-select" id="form-worktype">
+              <option value="Any" selected>Any</option>
+              <option value="Remote">Remote</option>
+              <option value="Hybrid">Hybrid</option>
+              <option value="Onsite">Onsite</option>
+            </select>
+          </div>
+          <!-- Career Goals -->
+          <div class="col-12">
+            <label class="form-label" for="form-goal">Career Goals</label>
+            <textarea class="form-control" id="form-goal" rows="3" placeholder="Describe your career aspirations…">{{ profile.get('goal', '') }}</textarea>
+          </div>
+        </div>
+
+        <div class="text-center mt-4">
+          <button type="submit" id="generate-analysis-btn" class="btn btn-primary btn-lg px-5 py-2 shadow-sm">
+            <i class="bi bi-cpu-fill me-2"></i>Generate Pathway
+          </button>
+          <p class="text-muted small mt-2 mb-0">
+            <i class="bi bi-info-circle me-1"></i>We use this info to personalise your career roadmap
+          </p>
+        </div>
+      </form>
+    </div>
+
+    <!-- ═══ AGENTIC ANALYSIS STEPS ═══ -->
+    <section id="agentic-section" style="display:none;">
+      <div class="section-header">
+        <div class="section-icon"><i class="bi bi-cpu-fill"></i></div>
+        <h2 class="section-title">Analysing Your Profile</h2>
+        <p class="section-subtitle">CareerCompass AI is working through a multi-step analysis…</p>
+      </div>
+      <div id="agentic-steps" class="mx-auto" style="max-width: 520px;">
+        <div class="step-item" id="step-1">
+          <span class="step-icon">⚙️</span>
+          <span class="step-status"></span>
+          <span class="step-text">Analysing your academic background…</span>
+        </div>
+        <div class="step-item" id="step-2">
+          <span class="step-icon">🔍</span>
+          <span class="step-status"></span>
+          <span class="step-text">Identifying skill gaps…</span>
+        </div>
+        <div class="step-item" id="step-3">
+          <span class="step-icon">📊</span>
+          <span class="step-status"></span>
+          <span class="step-text">Scanning market trends…</span>
+        </div>
+        <div class="step-item" id="step-4">
+          <span class="step-icon">🗺️</span>
+          <span class="step-status"></span>
+          <span class="step-text">Building your career roadmap…</span>
+        </div>
+        <div class="step-item" id="step-5">
+          <span class="step-icon">✅</span>
+          <span class="step-status"></span>
+          <span class="step-text">Generating action plan…</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ ANALYSIS RESULTS (hidden until generated) ═══ -->
+    <div id="dashboardContent" style="display:none;">
+
+      <!-- Career Readiness Ring -->
+      <div class="text-center mb-5 animate-in">
+        <div id="readiness-ring-container" class="mx-auto" style="border: none; background: transparent; box-shadow: none;">
+          <svg id="readiness-ring" width="180" height="180" viewBox="0 0 130 130">
+            <defs>
+              <linearGradient id="readinessGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="var(--accent-purple)"/>
+                <stop offset="100%" stop-color="var(--accent-cyan)"/>
+              </linearGradient>
+            </defs>
+            <circle class="ring-bg" cx="65" cy="65" r="52" fill="none" stroke="var(--border-color)" stroke-width="8"/>
+            <circle id="ring-progress" cx="65" cy="65" r="52" fill="none" stroke="url(#readinessGrad)" stroke-width="10"
+              stroke-dasharray="326.7" stroke-dashoffset="326.7" stroke-linecap="round"
+              transform="rotate(-90 65 65)"/>
+          </svg>
+          <p id="readiness-score-text" class="mt-2 mb-1 fw-bold fs-2" style="background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">0%</p>
+          <p class="text-muted fw-semibold small tracking-wider">Your Career Readiness Score</p>
+        </div>
+      </div>
+
+      <!-- Skill Gap card -->
+      <div class="card p-4 mb-4 animate-in" id="skill-gap-card" style="border-left: 5px solid var(--accent-purple) !important;">
+        <h4 class="dashboard-section-title"><i class="bi bi-exclamation-triangle text-danger me-2"></i>Skill Gap Analysis</h4>
+        <div id="skillGapList" class="mt-2"></div>
+      </div>
+
+      <!-- Strengths card -->
+      <div class="card p-4 mb-4 animate-in">
+        <h4 class="dashboard-section-title"><i class="bi bi-check-circle text-success me-2"></i>Key Strengths</h4>
+        <div id="strengthsList" class="d-flex flex-wrap gap-2 mt-3"></div>
+      </div>
+
+      <!-- Job Roles card -->
+      <div class="card p-4 mb-4 animate-in">
+        <h4 class="dashboard-section-title"><i class="bi bi-briefcase text-info me-2"></i>Fit-Match Job Roles & Salary Packages</h4>
+        <div class="row g-4 mt-2" id="jobRolesList"></div>
+      </div>
+
+      <!-- Recommendations / Action Plan card -->
+      <div class="card p-4 mb-4 animate-in">
+        <h4 class="dashboard-section-title"><i class="bi bi-list-task text-primary me-2"></i>Recommendations & Action Plan</h4>
+        <div id="nextStepsList" class="mt-3"></div>
+      </div>
+
+      <!-- Timeline Roadmap -->
+      <div class="mb-5 animate-in" id="timeline-section">
+        <h4 class="dashboard-section-title mb-4"><i class="bi bi-calendar-range me-2" style="color:var(--accent-cyan)"></i>Milestone Journey Roadmap</h4>
+        <div class="row g-4">
+          <!-- 30 Days -->
+          <div class="col-md-4">
+            <div class="card h-100 timeline-card border-top border-5 p-4" id="milestone-30" style="border-top: 4px solid var(--accent-purple) !important;">
+              <span class="badge bg-primary-subtle text-primary mb-3 align-self-start py-1 px-3 fs-7 text-uppercase fw-bold">📅 30 Days</span>
+              <p class="timeline-text text-secondary mb-0" id="m30-text">Loading...</p>
+            </div>
+          </div>
+          <!-- 90 Days -->
+          <div class="col-md-4">
+            <div class="card h-100 timeline-card border-top border-5 p-4" id="milestone-90" style="border-top: 4px solid var(--accent-cyan) !important;">
+              <span class="badge bg-info-subtle text-info mb-3 align-self-start py-1 px-3 fs-7 text-uppercase fw-bold" style="color: var(--accent-cyan) !important;">📅 90 Days</span>
+              <p class="timeline-text text-secondary mb-0" id="m90-text">Loading...</p>
+            </div>
+          </div>
+          <!-- 6 Months -->
+          <div class="col-md-4">
+            <div class="card h-100 timeline-card border-top border-5 p-4" id="milestone-180" style="border-top: 4px solid var(--accent-green) !important;">
+              <span class="badge bg-success-subtle text-success mb-3 align-self-start py-1 px-3 fs-7 text-uppercase fw-bold">📅 6 Months</span>
+              <p class="timeline-text text-secondary mb-0" id="m180-text">Loading...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /dashboardContent -->
+
+    <!-- ═══ MILESTONE TRACKING SECTION ═══ -->
+    <div class="card p-4 mb-5" id="milestone-tracker-card">
+      <h4 class="dashboard-section-title"><i class="bi bi-flag-fill me-2" style="color:var(--accent-green)"></i>Milestone Tracker</h4>
+      <p class="text-muted small mb-4">Track your progress — check off milestones as you complete them.</p>
+      <div class="row g-3" id="milestone-tracker-grid">
+        <!-- 30 Days Milestone -->
+        <div class="col-md-4">
+          <div class="milestone-track-card" id="ms-track-30_days" data-milestone="30_days">
+            <div class="milestone-track-card__header">
+              <span class="milestone-track-card__badge" style="border-color:var(--accent-purple); color:var(--accent-purple);">30 Days</span>
+              <span class="milestone-track-card__status" id="ms-status-30_days">
+                <i class="bi bi-clock"></i> Pending
+              </span>
+            </div>
+            <p class="milestone-track-card__text text-muted small mb-3" id="ms-text-30_days">Run an analysis to set milestones</p>
+            <label class="milestone-checkbox">
+              <input type="checkbox" id="ms-check-30_days" onchange="toggleMilestone('30_days')" />
+              <span class="milestone-checkbox__mark"></span>
+              <span class="milestone-checkbox__label">Mark as Complete</span>
+            </label>
+          </div>
+        </div>
+        <!-- 90 Days Milestone -->
+        <div class="col-md-4">
+          <div class="milestone-track-card" id="ms-track-90_days" data-milestone="90_days">
+            <div class="milestone-track-card__header">
+              <span class="milestone-track-card__badge" style="border-color:var(--accent-cyan); color:var(--accent-cyan);">90 Days</span>
+              <span class="milestone-track-card__status" id="ms-status-90_days">
+                <i class="bi bi-clock"></i> Pending
+              </span>
+            </div>
+            <p class="milestone-track-card__text text-muted small mb-3" id="ms-text-90_days">Run an analysis to set milestones</p>
+            <label class="milestone-checkbox">
+              <input type="checkbox" id="ms-check-90_days" onchange="toggleMilestone('90_days')" />
+              <span class="milestone-checkbox__mark"></span>
+              <span class="milestone-checkbox__label">Mark as Complete</span>
+            </label>
+          </div>
+        </div>
+        <!-- 6 Months Milestone -->
+        <div class="col-md-4">
+          <div class="milestone-track-card" id="ms-track-6_months" data-milestone="6_months">
+            <div class="milestone-track-card__header">
+              <span class="milestone-track-card__badge" style="border-color:var(--accent-green); color:var(--accent-green);">6 Months</span>
+              <span class="milestone-track-card__status" id="ms-status-6_months">
+                <i class="bi bi-clock"></i> Pending
+              </span>
+            </div>
+            <p class="milestone-track-card__text text-muted small mb-3" id="ms-text-6_months">Run an analysis to set milestones</p>
+            <label class="milestone-checkbox">
+              <input type="checkbox" id="ms-check-6_months" onchange="toggleMilestone('6_months')" />
+              <span class="milestone-checkbox__mark"></span>
+              <span class="milestone-checkbox__label">Mark as Complete</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+      </div><!-- /col-lg-9 -->
+
+      <!-- RIGHT COLUMN (Sticky Side Panel) -->
+      <div class="col-lg-3 col-md-12">
+        <div class="chats-sidebar-container" id="chats-sidebar-container">
+          <div class="card chats-sidebar-card sticky-sidebar" id="chats-sidebar-card">
+            <div class="card-body p-3">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0" style="font-size:1.05rem; color:var(--text-primary);">
+                  <i class="bi bi-chat-dots-fill me-2" style="color:var(--accent-cyan)"></i>Recent Chats
+                </h5>
+                <div class="d-flex align-items-center gap-2">
+                  <a href="/chat" class="small fw-semibold" style="color:var(--accent-cyan); text-decoration:none;">View All</a>
+                  <button class="btn-close d-lg-none" type="button" aria-label="Close" onclick="toggleMobileChats(false)"></button>
+                </div>
+              </div>
+              <div class="chats-sidebar-list" id="chats-sidebar-list">
+                <!-- Loaded dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div><!-- /col-lg-3 -->
+    </div><!-- /row -->
+
+    <!-- Floating Chats Button (Mobile Only) -->
+    <button class="btn btn-primary d-lg-none chats-floating-btn" id="mobile-chats-toggle" onclick="toggleMobileChats(true)">
+      <i class="bi bi-chat-dots-fill me-2"></i>Chats
+    </button>
+
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="site-footer mt-auto py-3">
+  <div class="container text-center text-muted small">
+    <p class="mb-0">&copy; 2026 CareerCompass AI. All rights reserved.</p>
+  </div>
+</footer>
+
+<!-- Theme Script -->
+<script>
+  const htmlEl = document.documentElement;
+  const themeToggle = document.getElementById("darkModeToggle");
+  const currentTheme = localStorage.getItem("cc_theme") || "dark";
+
+  function setTheme(theme) {
+    htmlEl.setAttribute("data-bs-theme", theme);
+    htmlEl.setAttribute("data-theme", theme);
+    localStorage.setItem("cc_theme", theme);
+    const icon = themeToggle ? themeToggle.querySelector("i") : null;
+    if (icon) {
+      icon.className = theme === "dark" ? "bi bi-sun-fill" : "bi bi-moon-stars-fill";
+    }
+  }
+
+  if (themeToggle) {
+    themeToggle.addEventListener("click", () => {
+      const targetTheme = htmlEl.getAttribute("data-bs-theme") === "dark" ? "light" : "dark";
+      setTheme(targetTheme);
+    });
+  }
+
+  setTheme(currentTheme);
+</script>
+
+<!-- Pre-fill dropdowns from profile data -->
+<script>
+  (function() {
+    const profileDomain = "{{ profile.get('domain', '') }}";
+    const profileExp = "{{ profile.get('experience', '') }}";
+
+    if (profileDomain) {
+      const domainSel = document.getElementById("form-domain");
+      if (domainSel) {
+        for (let opt of domainSel.options) {
+          if (opt.value === profileDomain) { opt.selected = true; break; }
+        }
+      }
+    }
+    if (profileExp) {
+      const expSel = document.getElementById("form-experience");
+      if (expSel) {
+        for (let opt of expSel.options) {
+          if (opt.value === profileExp) { opt.selected = true; break; }
+        }
+      }
+    }
+  })();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/static/js/app.js"></script>
+<script src="/static/js/dashboard.js"></script>
+</body>
+</html>

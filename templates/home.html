@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Home – CareerCompass AI</title>
+  <meta name="description" content="Personalized career dashboard with stats, quick actions, and motivational tips." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>" />
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+    }
+    
+    /* Hero section styles */
+    .hero-mesh-card {
+      background: linear-gradient(135deg, #090f1d, #1e1b4b, #083344);
+      background-size: 300% 300%;
+      animation: meshGrad 8s ease infinite;
+      border: 1px solid var(--border-color);
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+      border-radius: 16px;
+      color: #ffffff;
+    }
+
+    [data-bs-theme="light"] .hero-mesh-card {
+      background: linear-gradient(135deg, #f8fafc, #ede9fe, #ecfeff);
+      background-size: 300% 300%;
+      animation: meshGrad 8s ease infinite;
+      color: var(--text-primary);
+    }
+
+    @keyframes meshGrad {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .compass-rotate {
+      animation: compassRotate 2s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+    }
+
+    @keyframes compassRotate {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Typewriter username blinking cursor */
+    #typewriter-username::after {
+      content: '|';
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      from, to { color: transparent }
+      50% { color: var(--accent-cyan) }
+    }
+
+    /* Stats section styling */
+    .stat-card-custom {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .stat-card-custom:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+    }
+
+    /* Stepper styles */
+    .milestone-stepper-container {
+      position: relative;
+      margin: 2.5rem 0;
+      padding: 0 10%;
+    }
+    .stepper-track-bg {
+      position: absolute;
+      top: 20px;
+      left: 10%;
+      right: 10%;
+      height: 4px;
+      background-color: var(--border-color);
+      z-index: 1;
+    }
+    .stepper-track-fill {
+      position: absolute;
+      top: 20px;
+      left: 10%;
+      height: 4px;
+      background-color: var(--accent-cyan);
+      z-index: 2;
+      transition: width 2s cubic-bezier(0.25, 1, 0.5, 1);
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
+    }
+    .stepper-step {
+      z-index: 3;
+      position: relative;
+      width: 100px;
+    }
+    .step-circle {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background-color: var(--bg-card);
+      border: 2px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto;
+      color: var(--text-muted);
+      transition: all 0.5s ease;
+      font-size: 1.1rem;
+    }
+    .step-circle.completed {
+      background-color: var(--accent-cyan);
+      border-color: var(--accent-cyan);
+      color: #0f172a;
+      box-shadow: 0 0 12px rgba(6, 182, 212, 0.4);
+    }
+    .step-circle.incomplete {
+      border-color: var(--text-muted);
+      color: var(--text-muted);
+      background-color: var(--bg-card);
+    }
+    .step-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: color 0.5s ease;
+    }
+    
+    /* Next Step card glow */
+    .next-step-card {
+      border-left: 4px solid var(--accent-cyan) !important;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      box-shadow: 0 0 15px rgba(6, 182, 212, 0.1);
+      transition: box-shadow 0.3s ease;
+    }
+    .next-step-card:hover {
+      box-shadow: 0 0 25px rgba(6, 182, 212, 0.2);
+    }
+
+    /* Action card redesign */
+    .action-card {
+      position: relative;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      border-radius: 16px;
+      transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+      overflow: hidden;
+      z-index: 1;
+    }
+    .action-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      border-radius: 16px;
+      padding: 2px;
+      background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      z-index: -1;
+    }
+    .action-card:hover {
+      transform: translateY(-6px);
+      border-color: transparent;
+      box-shadow: var(--shadow-lg);
+    }
+    .action-card:hover::before {
+      opacity: 1;
+    }
+    .action-card:hover .action-icon {
+      animation: bounceOnce 0.8s ease;
+    }
+
+    @keyframes bounceOnce {
+      0%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-8px); }
+      50% { transform: translateY(0); }
+      70% { transform: translateY(-4px); }
+    }
+
+    .btn-gradient {
+      background: linear-gradient(135deg, var(--accent-purple) 0%, var(--accent-cyan) 100%);
+      color: #ffffff !important;
+      border: none;
+      font-weight: 600;
+      transition: opacity 0.3s ease, transform 0.2s ease;
+    }
+    .btn-gradient:hover {
+      opacity: 0.9;
+      transform: scale(1.02);
+      box-shadow: 0 4px 15px rgba(124, 58, 237, 0.3);
+    }
+
+    /* Tip fading styles */
+    .transition-fade {
+      transition: opacity 0.5s ease;
+      opacity: 1;
+    }
+    .transition-fade.fade-out {
+      opacity: 0;
+    }
+    .tip-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--border-color);
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+    .tip-dot.active {
+      background-color: var(--accent-cyan);
+      box-shadow: 0 0 6px rgba(6, 182, 212, 0.5);
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg sticky-top" id="mainNav">
+  <div class="container-fluid px-4">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="/">
+      <span class="brand-icon">🧭</span>
+      <span class="brand-text">CareerCompass <span class="brand-ai">AI</span></span>
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav me-auto ms-3">
+        <li class="nav-item"><a class="nav-link active" href="/home"><i class="bi bi-house-door-fill me-1"></i>Home</a></li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" id="profileDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-person-fill me-1"></i>Profile
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="profileDropdown">
+            <li><a class="dropdown-item" href="/profile"><i class="bi bi-person-lines-fill me-2"></i>My Profile</a></li>
+            <li><a class="dropdown-item" href="/resume"><i class="bi bi-file-earmark-person-fill me-2"></i>Resume Analyzer</a></li>
+          </ul>
+        </li>
+        <li class="nav-item"><a class="nav-link" href="/interview"><i class="bi bi-question-circle-fill me-1"></i>Interview Prep</a></li>
+        <li class="nav-item"><a class="nav-link" href="/chat"><i class="bi bi-chat-dots-fill me-1"></i>Chat</a></li>
+        <li class="nav-item"><a class="nav-link" href="/dashboard"><i class="bi bi-bar-chart-fill me-1"></i>Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link" href="/trends"><i class="bi bi-graph-up-arrow me-1"></i>Trends</a></li>
+      </ul>
+      <div class="d-flex align-items-center gap-3">
+        <span class="status-dot" id="statusDot" title="AI Status"></span>
+        <span class="status-text me-2" id="statusText">Ready</span>
+        <a href="/logout" class="btn btn-outline-danger btn-sm"><i class="bi bi-box-arrow-right me-1"></i>Logout</a>
+        <button class="btn btn-icon" id="darkModeToggle" title="Toggle Mode">
+          <i class="bi bi-moon-stars-fill"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN HOMEPAGE CONTENT -->
+<section class="section-wrapper my-auto py-5">
+  <div class="container px-4">
+    <!-- Hero Header -->
+    <div class="p-4 p-md-5 hero-mesh-card mb-5 animate-in">
+      <div class="row align-items-center">
+        <div class="col-md-8">
+          <span class="d-block text-white-50 fs-5 mb-1" style="font-size: 1.2rem !important;">Welcome back,</span>
+          <h1 class="display-4 fw-bold mb-3" style="color: var(--accent-cyan); font-family: 'Space Grotesk', sans-serif;">
+            <span id="typewriter-username" data-name="{{ name }}"></span>
+          </h1>
+          <p class="lead text-white-50 mb-0">Your personalized career counseling workspace. Let's make progress today.</p>
+        </div>
+        <div class="col-md-4 text-center mt-4 mt-md-0 d-flex justify-content-center justify-content-md-end">
+          <svg class="compass-svg compass-rotate" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="120" height="120">
+            <circle cx="50" cy="50" r="45" fill="none" stroke="var(--accent-cyan)" stroke-width="3"/>
+            <circle cx="50" cy="50" r="40" fill="rgba(6, 182, 212, 0.08)" />
+            <line x1="50" y1="10" x2="50" y2="18" stroke="var(--accent-cyan)" stroke-width="2"/>
+            <line x1="50" y1="90" x2="50" y2="82" stroke="var(--accent-cyan)" stroke-width="2"/>
+            <line x1="10" y1="50" x2="18" y2="50" stroke="var(--accent-cyan)" stroke-width="2"/>
+            <line x1="90" y1="50" x2="82" y2="50" stroke="var(--accent-cyan)" stroke-width="2"/>
+            <text x="50" y="26" font-size="7" font-weight="bold" fill="var(--accent-cyan)" text-anchor="middle">N</text>
+            <text x="50" y="80" font-size="7" font-weight="bold" fill="var(--accent-cyan)" text-anchor="middle">S</text>
+            <text x="78" y="52" font-size="7" font-weight="bold" fill="var(--accent-cyan)" text-anchor="middle">E</text>
+            <text x="22" y="52" font-size="7" font-weight="bold" fill="var(--accent-cyan)" text-anchor="middle">W</text>
+            <polygon points="50,15 45,50 50,45" fill="var(--accent-purple)"/>
+            <polygon points="50,85 45,50 50,45" fill="var(--text-muted)"/>
+            <polygon points="50,15 55,50 50,45" fill="var(--accent-cyan)"/>
+            <polygon points="50,85 55,50 50,45" fill="var(--text-muted)"/>
+            <circle cx="50" cy="50" r="4" fill="var(--bg-primary)"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Stats Row -->
+    <div class="row g-4 mb-5">
+      <!-- Readiness Score -->
+      <div class="col-md-4 animate-in">
+        <div class="card h-100 p-4 stat-card-custom text-center justify-content-center align-items-center">
+          <div class="text-muted small fw-semibold text-uppercase tracking-wider mb-3">Readiness Score</div>
+          <div class="position-relative d-inline-flex align-items-center justify-content-center" style="width: 100px; height: 100px;">
+            <svg width="100" height="100" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="40" stroke="var(--border-color)" stroke-width="6" fill="transparent" />
+              <circle cx="50" cy="50" r="40" stroke="var(--accent-cyan)" stroke-width="6" fill="transparent"
+                      stroke-dasharray="251.327" stroke-dashoffset="251.327" id="readiness-progress-ring"
+                      style="transition: stroke-dashoffset 2s cubic-bezier(0.25, 1, 0.5, 1); transform: rotate(-90deg); transform-origin: 50% 50%;" />
+            </svg>
+            <div class="position-absolute fs-4 fw-bold text-cyan" id="readiness-value-display">0%</div>
+          </div>
+        </div>
+      </div>
+      <!-- Skills Count -->
+      <div class="col-md-4 animate-in">
+        <div class="card h-100 p-4 stat-card-custom text-center justify-content-center align-items-center">
+          <div class="text-muted small fw-semibold text-uppercase tracking-wider mb-2">Tracked Skills</div>
+          <div class="display-3 fw-bold text-cyan mt-2" id="tracked-skills-display">0</div>
+        </div>
+      </div>
+      <!-- Last Active -->
+      <div class="col-md-4 animate-in">
+        <div class="card h-100 p-4 stat-card-custom text-center justify-content-center align-items-center">
+          <div class="text-muted small fw-semibold text-uppercase tracking-wider mb-3">Last Active</div>
+          <div class="fs-4 fw-bold mt-2" style="color: var(--accent-green);" id="last-active-display">Just now</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Career Milestone Progress Bar Container -->
+    <div class="card p-4 border rounded-4 mb-5 animate-in" style="background: var(--bg-card); border-color: var(--border-color);">
+      <h5 class="fw-bold mb-4 text-muted"><i class="bi bi-flag-fill me-2 text-cyan"></i>Career Milestone Progress</h5>
+      
+      <div class="milestone-stepper-container">
+        <div class="stepper-track-bg"></div>
+        <div class="stepper-track-fill" id="milestone-track-fill" style="width: 0%;"></div>
+        <div class="d-flex justify-content-between align-items-center position-relative w-100">
+          <!-- Step 1 -->
+          <div class="stepper-step text-center">
+            <div class="step-circle" id="circle-30-days"><i class="bi bi-clock"></i></div>
+            <div class="step-label mt-2">30 Days</div>
+          </div>
+          <!-- Step 2 -->
+          <div class="stepper-step text-center">
+            <div class="step-circle" id="circle-90-days"><i class="bi bi-clock"></i></div>
+            <div class="step-label mt-2">90 Days</div>
+          </div>
+          <!-- Step 3 -->
+          <div class="stepper-step text-center">
+            <div class="step-circle" id="circle-6-months"><i class="bi bi-clock"></i></div>
+            <div class="step-label mt-2">6 Months</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- "Your Next Step" Card -->
+    <div class="card p-4 mb-5 next-step-card animate-in d-flex flex-row flex-wrap justify-content-between align-items-center gap-3">
+      <div class="flex-grow-1">
+        <h5 class="fw-bold mb-1 text-cyan">Your Next Step</h5>
+        <p class="mb-0 text-white" id="next-milestone-text" style="font-size: 1.1rem; color: #ffffff !important;">🎯 Checking next milestones...</p>
+      </div>
+      <div>
+        <a href="/dashboard" class="btn btn-gradient px-4 py-2 text-uppercase tracking-wider small rounded-3">View Roadmap</a>
+      </div>
+    </div>
+
+    <!-- Quick Action Cards Grid -->
+    <div class="row g-4 mb-5">
+      <!-- Consult Compass -->
+      <div class="col-md-6 col-lg-3 animate-in">
+        <div class="card h-100 p-4 action-card">
+          <div class="action-icon mb-3">
+            <i class="bi bi-chat-dots-fill text-primary display-5"></i>
+          </div>
+          <h4 class="fw-bold mb-2">Consult Compass</h4>
+          <p class="text-muted small flex-grow-1">Ask questions, explore pathways, or get advice from your AI career counselor.</p>
+          <a href="/chat" class="btn btn-gradient w-100 mt-3">Go to Chat</a>
+        </div>
+      </div>
+      
+      <!-- Generate Pathway -->
+      <div class="col-md-6 col-lg-3 animate-in">
+        <div class="card h-100 p-4 action-card">
+          <div class="action-icon mb-3">
+            <i class="bi bi-signpost-split-fill text-info display-5"></i>
+          </div>
+          <h4 class="fw-bold mb-2">Generate Pathway</h4>
+          <p class="text-muted small flex-grow-1">Analyze skills gaps, review milestones, and generate learning roadmaps.</p>
+          <a href="/dashboard" class="btn btn-gradient w-100 mt-3">Generate Pathway</a>
+        </div>
+      </div>
+
+      <!-- Live Market Trends -->
+      <div class="col-md-6 col-lg-3 animate-in">
+        <div class="card h-100 p-4 action-card">
+          <div class="action-icon mb-3">
+            <i class="bi bi-graph-up-arrow text-success display-5"></i>
+          </div>
+          <h4 class="fw-bold mb-2">Live Market Trends</h4>
+          <p class="text-muted small flex-grow-1">Search hiring metrics, salary benchmarks, and in-demand skills trends.</p>
+          <a href="/trends" class="btn btn-gradient w-100 mt-3">View Trends</a>
+        </div>
+      </div>
+
+      <!-- Interview Prep -->
+      <div class="col-md-6 col-lg-3 animate-in">
+        <div class="card h-100 p-4 action-card">
+          <div class="action-icon mb-3">
+            <span style="font-size: 2.8rem; line-height: 1;">🎤</span>
+          </div>
+          <h4 class="fw-bold mb-2">Interview Prep</h4>
+          <p class="text-muted small flex-grow-1">Practice mock interviews curated by AI based on your profile goals.</p>
+          <a href="/interview" class="btn btn-gradient w-100 mt-3">Interview Prep</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Motivational Tip Box -->
+    <div class="card p-4 border-0 rounded-4 shadow-sm animate-in" style="background: rgba(6, 182, 212, 0.05); border-left: 4px solid var(--accent-cyan) !important;">
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <i class="bi bi-lightning-charge-fill animate-pulse" style="color: var(--accent-cyan); font-size: 1.25rem;"></i>
+        <h5 class="fw-bold mb-0" style="color: var(--accent-cyan);">Motivational Tip</h5>
+      </div>
+      <div class="tip-content-wrapper mb-3" style="min-height: 54px; position: relative;">
+        <p id="tip-display-text" class="mb-0 text-white transition-fade" style="font-size: 1rem; line-height: 1.5; color: #ffffff !important;"></p>
+      </div>
+      <!-- Carousel Dots -->
+      <div class="d-flex gap-2" id="tip-dots-container"></div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="site-footer mt-auto py-3">
+  <div class="container text-center text-muted small">
+    <p class="mb-0">&copy; 2026 CareerCompass AI &middot; Built with IBM Watsonx.ai</p>
+  </div>
+</footer>
+
+<!-- Theme Script & App Scripts -->
+<script>
+  const htmlEl = document.documentElement;
+  const themeToggle = document.getElementById("darkModeToggle");
+  const currentTheme = localStorage.getItem("cc_theme") || "dark";
+
+  function setTheme(theme) {
+    htmlEl.setAttribute("data-bs-theme", theme);
+    htmlEl.setAttribute("data-theme", theme);
+    localStorage.setItem("cc_theme", theme);
+    const icon = themeToggle ? themeToggle.querySelector("i") : null;
+    if (icon) {
+      icon.className = theme === "dark" ? "bi bi-sun-fill" : "bi bi-moon-stars-fill";
+    }
+  }
+
+  if (themeToggle) {
+    themeToggle.addEventListener("click", () => {
+      const targetTheme = htmlEl.getAttribute("data-bs-theme") === "dark" ? "light" : "dark";
+      setTheme(targetTheme);
+    });
+  }
+
+  setTheme(currentTheme);
+
+  // Motivational Tips Rotation Array
+  const tips = [
+    "Consistency is key! Try analyzing your resume or practicing mock interview questions today.",
+    "Identify one skill gap today and look up resources to bridge it.",
+    "Networking is as important as technical skills. Reach out to a professional in your domain.",
+    "Set milestones for your career goals, and track them systematically on your Dashboard.",
+    "Stay curious. The tech landscape evolves constantly—dedicate 15 minutes to learn something new today.",
+    "Small daily steps lead to massive long-term transformations. Keep moving forward!",
+    "Your unique perspective is your superpower. Build projects that showcase your personal voice.",
+    "Preparation is the key to confidence. Practice mock interviews to conquer stage fright!"
+  ];
+
+  let currentTipIndex = 0;
+  const tipTextEl = document.getElementById("tip-display-text");
+  const dotsContainer = document.getElementById("tip-dots-container");
+
+  // Render Dots
+  tips.forEach((_, index) => {
+    const dot = document.createElement("div");
+    dot.className = `tip-dot ${index === 0 ? 'active' : ''}`;
+    dot.addEventListener("click", () => showTip(index));
+    dotsContainer.appendChild(dot);
+  });
+
+  function showTip(index) {
+    if (index === currentTipIndex) return;
+    tipTextEl.classList.add("fade-out");
+    setTimeout(() => {
+      currentTipIndex = index;
+      tipTextEl.textContent = tips[currentTipIndex];
+      document.querySelectorAll(".tip-dot").forEach((d, i) => {
+        d.classList.toggle("active", i === currentTipIndex);
+      });
+      tipTextEl.classList.remove("fade-out");
+    }, 500);
+  }
+
+  // Initial Tip Load
+  if (tipTextEl) tipTextEl.textContent = tips[0];
+
+  // Rotate Tips Every 10s
+  setInterval(() => {
+    const nextIndex = (currentTipIndex + 1) % tips.length;
+    showTip(nextIndex);
+  }, 10000);
+
+  // Reusable Animated Counter
+  function animateCounter(elementId, targetVal, duration = 1500, suffix = "") {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    const startTime = performance.now();
+    
+    function update(currentTime) {
+      const elapsed = currentTime - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const easeProgress = progress * (2 - progress); // easeOutQuad
+      const currentVal = Math.floor(easeProgress * targetVal);
+      el.textContent = currentVal + suffix;
+      
+      if (progress < 1) {
+        requestAnimationFrame(update);
+      } else {
+        el.textContent = targetVal + suffix;
+      }
+    }
+    requestAnimationFrame(update);
+  }
+
+  // Human-Readable Last Active Formatter
+  function formatLastActive(rawStr) {
+    if (!rawStr || rawStr === "Just now") return "Just now";
+    
+    const parts = rawStr.split(' ');
+    if (parts.length < 2) return rawStr;
+    
+    const dateParts = parts[0].split('-');
+    const timeParts = parts[1].split(':');
+    if (dateParts.length < 3 || timeParts.length < 2) return rawStr;
+    
+    const y = parseInt(dateParts[0], 10);
+    const m = parseInt(dateParts[1], 10) - 1;
+    const d = parseInt(dateParts[2], 10);
+    const hr = parseInt(timeParts[0], 10);
+    const min = parseInt(timeParts[1], 10);
+    
+    const activeDate = new Date(y, m, d, hr, min);
+    const now = new Date();
+    
+    const activeMidnight = new Date(activeDate.getFullYear(), activeDate.getMonth(), activeDate.getDate());
+    const nowMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diffDays = Math.round((nowMidnight - activeMidnight) / (1000 * 60 * 60 * 24));
+    
+    const hrsStr = String(hr).padStart(2, '0');
+    const minsStr = String(min).padStart(2, '0');
+    
+    if (diffDays === 0) {
+      return `Today at ${hrsStr}:${minsStr}`;
+    } else if (diffDays === 1) {
+      return `Yesterday at ${hrsStr}:${minsStr}`;
+    } else if (diffDays > 1) {
+      return `${diffDays} days ago`;
+    }
+    return rawStr;
+  }
+
+  // Handle onload logic for animation triggers
+  document.addEventListener("DOMContentLoaded", () => {
+    // 1. Typewriter Username on load
+    const usernameSpan = document.getElementById("typewriter-username");
+    if (usernameSpan) {
+      const fullName = usernameSpan.getAttribute("data-name") || "Student";
+      let idx = 0;
+      usernameSpan.textContent = "";
+      function typeWriter() {
+        if (idx < fullName.length) {
+          usernameSpan.textContent += fullName.charAt(idx);
+          idx++;
+          setTimeout(typeWriter, 60);
+        }
+      }
+      setTimeout(typeWriter, 150);
+    }
+
+    // 2. Counters animation
+    const readinessScoreVal = parseInt("{{ readiness_score }}") || 0;
+    const skillsCountVal = parseInt("{{ skills_count }}") || 0;
+    
+    animateCounter("readiness-value-display", readinessScoreVal, 1500, "%");
+    animateCounter("tracked-skills-display", skillsCountVal, 1500, "");
+    
+    // Progress Ring Circle animation
+    setTimeout(() => {
+      const ring = document.getElementById("readiness-progress-ring");
+      if (ring) {
+        const offset = 251.327 - (251.327 * readinessScoreVal / 100);
+        ring.style.strokeDashoffset = offset;
+      }
+    }, 100);
+
+    // 3. Human-readable Last Active format
+    const lastActiveRaw = "{{ last_active }}";
+    const lastActiveDisplay = document.getElementById("last-active-display");
+    if (lastActiveDisplay) {
+      lastActiveDisplay.textContent = formatLastActive(lastActiveRaw);
+    }
+
+    // 4. Milestone API retrieval and progress visualization
+    loadMilestoneProgress();
+  });
+
+  async function loadMilestoneProgress() {
+    try {
+      const res = await fetch("/api/dashboard-stats");
+      if (!res.ok) return;
+      const data = await res.json();
+      
+      const milestones = data.milestones || {
+        "30_days": { completed: false },
+        "90_days": { completed: false },
+        "6_months": { completed: false }
+      };
+      const msText = data.milestones_text || {};
+      
+      const m30 = milestones["30_days"]?.completed || false;
+      const m90 = milestones["90_days"]?.completed || false;
+      const m6m = milestones["6_months"]?.completed || false;
+      
+      const c30 = document.getElementById("circle-30-days");
+      const c90 = document.getElementById("circle-90-days");
+      const c6m = document.getElementById("circle-6-months");
+      
+      if (m30) {
+        c30.classList.add("completed");
+        c30.innerHTML = '<i class="bi bi-check-lg"></i>';
+      } else {
+        c30.classList.add("incomplete");
+        c30.innerHTML = '';
+      }
+      
+      if (m90) {
+        c90.classList.add("completed");
+        c90.innerHTML = '<i class="bi bi-check-lg"></i>';
+      } else {
+        c90.classList.add("incomplete");
+        c90.innerHTML = '';
+      }
+      
+      if (m6m) {
+        c6m.classList.add("completed");
+        c6m.innerHTML = '<i class="bi bi-check-lg"></i>';
+      } else {
+        c6m.classList.add("incomplete");
+        c6m.innerHTML = '';
+      }
+      
+      // Calculate filled connecting line width
+      const trackFill = document.getElementById("milestone-track-fill");
+      let fillWidth = "0%";
+      if (m30 && m90 && m6m) {
+        fillWidth = "100%";
+      } else if (m30 && m90) {
+        fillWidth = "50%";
+      } else if (m30) {
+        fillWidth = "0%";
+      }
+      
+      setTimeout(() => {
+        if (trackFill) trackFill.style.width = fillWidth;
+      }, 100);
+      
+      // Update Next Step label text
+      const nextMilestoneText = document.getElementById("next-milestone-text");
+      if (nextMilestoneText) {
+        if (!m30) {
+          nextMilestoneText.textContent = "🎯 Your next milestone: " + (msText["30_days"] || "Complete your initial 30-day counseling setup.");
+        } else if (!m90) {
+          nextMilestoneText.textContent = "🎯 Your next milestone: " + (msText["90_days"] || "Review your 90-day progress report and check skills growth.");
+        } else if (!m6m) {
+          nextMilestoneText.textContent = "🎯 Your next milestone: " + (msText["6_months"] || "Refine your 6-month goal path and review certifications.");
+        } else {
+          nextMilestoneText.textContent = "🏆 All milestones complete! Time to apply.";
+        }
+      }
+    } catch (err) {
+      console.error("Failed to load milestone stats:", err);
+    }
+  }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

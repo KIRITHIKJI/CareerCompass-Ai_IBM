@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Counselor Chat – CareerCompass AI</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>" />
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg sticky-top" id="mainNav">
+  <div class="container-fluid px-4">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="/">
+      <span class="brand-icon">🧭</span>
+      <span class="brand-text">CareerCompass <span class="brand-ai">AI</span></span>
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav me-auto ms-3">
+        <li class="nav-item"><a class="nav-link" href="/home"><i class="bi bi-house-door-fill me-1"></i>Home</a></li>
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" id="profileDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-person-fill me-1"></i>Profile
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="profileDropdown">
+            <li><a class="dropdown-item" href="/profile"><i class="bi bi-person-lines-fill me-2"></i>My Profile</a></li>
+            <li><a class="dropdown-item" href="/resume"><i class="bi bi-file-earmark-person-fill me-2"></i>Resume Analyzer</a></li>
+          </ul>
+        </li>
+        <li class="nav-item"><a class="nav-link" href="/interview"><i class="bi bi-question-circle-fill me-1"></i>Interview Prep</a></li>
+        <li class="nav-item"><a class="nav-link active" href="/chat"><i class="bi bi-chat-dots-fill me-1"></i>Chat</a></li>
+        <li class="nav-item"><a class="nav-link" href="/dashboard"><i class="bi bi-bar-chart-fill me-1"></i>Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link" href="/trends"><i class="bi bi-graph-up-arrow me-1"></i>Trends</a></li>
+      </ul>
+      <div class="d-flex align-items-center gap-3">
+        <!-- Thinking Indicator -->
+        <span id="thinking-indicator" class="d-none me-2">
+          <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
+          AI is thinking…
+        </span>
+        <span class="status-dot" id="statusDot" title="AI Status"></span>
+        <span class="status-text me-2" id="statusText">Ready</span>
+        <a href="/logout" class="btn btn-outline-danger btn-sm"><i class="bi bi-box-arrow-right me-1"></i>Logout</a>
+        <button class="btn btn-icon" id="darkModeToggle" title="Toggle Mode">
+          <i class="bi bi-moon-stars-fill"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- CHAT WORKSPACE -->
+<section class="section-wrapper my-auto">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-icon"><i class="bi bi-chat-heart-fill"></i></div>
+      <h2 class="section-title">AI Career Counselor</h2>
+      <p class="section-subtitle">Ask anything about careers, skills, or your professional journey.</p>
+    </div>
+
+    <!-- No-Profile Warning -->
+    <div id="no-profile-warning" class="alert alert-warning d-none mb-4 animate-in" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+      Please <a href="/profile" class="alert-link">complete your profile</a> first to get personalized career advice.
+    </div>
+
+    <!-- Mobile History Toggle Button -->
+    <button class="btn btn-icon d-lg-none position-fixed bottom-4 start-4 z-3 shadow-lg" id="mobile-history-toggle" style="background: var(--accent-purple); color: #fff; width: 48px; height: 48px; border-radius: 50%; border: none; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 16px rgba(124, 58, 237, 0.4) !important;" title="View History">
+      <i class="bi bi-clock-history"></i>
+    </button>
+
+    <!-- Chat Layout: Sidebar + Chat Box -->
+    <div class="chat-layout d-flex gap-4">
+      <!-- Left Sidebar (Conversation History + Collapsed Profile summary) -->
+      <div id="chat-history-sidebar" class="chat-history-sidebar-card d-flex flex-column" style="width: 25%; min-width: 250px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 1.25rem;">
+        
+        <!-- Collapsible Profile Section -->
+        <div id="profile-sidebar" class="profile-summary-section border-bottom border-secondary pb-3 mb-3 d-none">
+          <button class="btn btn-sm w-100 d-flex justify-content-between align-items-center px-0 text-primary fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#profileDetailsCollapse" aria-expanded="false" style="font-size: 0.85rem; border: none; background: transparent;" id="profile-collapse-btn">
+            <span><i class="bi bi-person-badge-fill me-2"></i>My Profile Info</span>
+            <i class="bi bi-chevron-down small"></i>
+          </button>
+          <div class="collapse mt-2" id="profileDetailsCollapse">
+            <div class="p-2 rounded" style="background: var(--bg-secondary); border: 1px solid var(--border-color);">
+              <div class="small fw-bold text-muted text-uppercase mb-1" style="font-size: 0.7rem;">Name</div>
+              <div class="small text-white mb-2" id="sidebar-name">Loading...</div>
+              
+              <div class="small fw-bold text-muted text-uppercase mb-1" style="font-size: 0.7rem;">Goal</div>
+              <div class="small text-secondary mb-2" id="sidebar-goal" style="line-height: 1.35; font-size: 0.75rem;">Loading...</div>
+              
+              <div class="small fw-bold text-muted text-uppercase mb-1" style="font-size: 0.7rem;">Skills</div>
+              <div class="sidebar-skills-list d-flex flex-wrap gap-1" id="sidebar-skills"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0 d-flex align-items-center gap-2" style="font-size: 0.95rem; color: var(--text-primary);">
+            <i class="bi bi-clock-history text-primary"></i>History
+          </h5>
+          <button type="button" class="btn-close d-lg-none" id="close-history-btn" aria-label="Close" style="filter: invert(1);"></button>
+        </div>
+        
+        <div id="chat-history-list" class="flex-grow-1 overflow-y-auto" style="max-height: 480px; padding-right: 4px;">
+          <!-- Grouped history list will be loaded here -->
+        </div>
+      </div>
+
+      <!-- Chat Wrapper -->
+      <div class="chat-wrapper" style="width: 75%;">
+        <!-- Chat Messages -->
+        <div class="chat-messages" id="chatMessages">
+          <div class="chat-message assistant fade-in">
+            <div class="chat-avatar"><i class="bi bi-robot"></i></div>
+            <div class="chat-bubble">
+              <p class="mb-1">👋 Hello! I'm <strong>Compass</strong>, your personal career counseling companion.</p>
+              <p class="mb-1">I can help you with:</p>
+              <ul class="mb-2">
+                <li>Exploring career pathways suited to your profile</li>
+                <li>Identifying skill gaps and how to close them</li>
+                <li>Finding the best courses and certifications</li>
+                <li>Understanding job market trends and salaries</li>
+                <li>Creating an actionable plan for your goals</li>
+              </ul>
+              <p class="mb-0 text-muted small">Fill in your profile parameters on the <a href="/profile">Profile Page</a> for personalized advice, or just type a question! 🚀</p>
+              <span class="msg-timestamp"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Typing Indicator -->
+        <div class="typing-indicator px-4 py-2" id="typingIndicator" style="display: none; align-items: center; gap: 8px;">
+          <div class="chat-avatar"><i class="bi bi-robot"></i></div>
+          <div class="spinner-grow spinner-grow-sm text-cyan" role="status" style="width: 8px; height: 8px;"></div>
+          <div class="spinner-grow spinner-grow-sm text-cyan" role="status" style="width: 8px; height: 8px; animation-delay: 0.2s;"></div>
+          <div class="spinner-grow spinner-grow-sm text-cyan" role="status" style="width: 8px; height: 8px; animation-delay: 0.4s;"></div>
+        </div>
+
+        <!-- Suggested Prompts -->
+        <div class="suggested-prompts" id="suggestedPrompts">
+          <button class="prompt-chip" onclick="sendSuggestedPrompt(this)">What's trending in tech?</button>
+          <button class="prompt-chip" onclick="sendSuggestedPrompt(this)">What salary can I expect?</button>
+          <button class="prompt-chip" onclick="sendSuggestedPrompt(this)">What skills should I learn next?</button>
+          <button class="prompt-chip" onclick="sendSuggestedPrompt(this)">How do I prepare my resume?</button>
+        </div>
+
+        <!-- Input Area -->
+        <div class="chat-input-wrapper">
+          <div class="chat-input-inner">
+            <button class="btn btn-icon btn-clear-chat me-2" id="clearChatBtn" title="Clear conversation" style="border: none; background: transparent;">
+              <i class="bi bi-trash3 text-muted"></i>
+            </button>
+            <textarea
+              class="chat-input"
+              id="chatInput"
+              placeholder="Ask CareerCompass AI anything…"
+              rows="1"
+            ></textarea>
+            <button class="btn btn-send ms-2" id="sendBtn" title="Send message">
+              <i class="bi bi-send-fill"></i>
+            </button>
+          </div>
+          <p class="chat-disclaimer text-muted text-center small mt-2 mb-0" style="font-size: 0.75rem;">
+            AI responses are for guidance only. Always consult a professional for major life decisions.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="site-footer mt-auto py-3">
+  <div class="container text-center text-muted small">
+    <p class="mb-0">&copy; 2026 CareerCompass AI. All rights reserved.</p>
+  </div>
+</footer>
+
+<!-- Theme Script -->
+<script>
+  const htmlEl = document.documentElement;
+  const themeToggle = document.getElementById("darkModeToggle");
+  const currentTheme = localStorage.getItem("cc_theme") || "dark";
+
+  function setTheme(theme) {
+    htmlEl.setAttribute("data-bs-theme", theme);
+    htmlEl.setAttribute("data-theme", theme);
+    localStorage.setItem("cc_theme", theme);
+    const icon = themeToggle ? themeToggle.querySelector("i") : null;
+    if (icon) {
+      icon.className = theme === "dark" ? "bi bi-sun-fill" : "bi bi-moon-stars-fill";
+    }
+  }
+
+  if (themeToggle) {
+    themeToggle.addEventListener("click", () => {
+      const targetTheme = htmlEl.getAttribute("data-bs-theme") === "dark" ? "light" : "dark";
+      setTheme(targetTheme);
+    });
+  }
+
+  setTheme(currentTheme);
+
+  // Mobile history drawer toggles
+  document.addEventListener("DOMContentLoaded", () => {
+    const toggleBtn = document.getElementById("mobile-history-toggle");
+    const sidebar = document.getElementById("chat-history-sidebar");
+    const closeBtn = document.getElementById("close-history-btn");
+
+    if (toggleBtn && sidebar) {
+      toggleBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        sidebar.classList.toggle("show");
+      });
+    }
+    if (closeBtn && sidebar) {
+      closeBtn.addEventListener("click", () => {
+        sidebar.classList.remove("show");
+      });
+    }
+    document.addEventListener("click", (e) => {
+      if (window.innerWidth < 992 && sidebar && sidebar.classList.contains("show")) {
+        if (!sidebar.contains(e.target) && e.target !== toggleBtn && !toggleBtn.contains(e.target)) {
+          sidebar.classList.remove("show");
+        }
+      }
+    });
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
