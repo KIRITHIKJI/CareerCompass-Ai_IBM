@@ -91,20 +91,7 @@ graph LR
 
 ---
 
-## 🖥️ Screenshots
 
-*Placeholders for visual documentation references:*
-
-| Section | Preview |
-| :--- | :--- |
-| **Home Page / Portal** | *[Insert Home Page Screenshot]* |
-| **Career Progress Dashboard** | *[Insert Dashboard Screenshot]* |
-| **Interactive Resume Fit Analysis** | *[Insert Resume Parser Screenshot]* |
-| **AI Chat Career Counselor** | *[Insert Chat Counselor Screenshot]* |
-| **Mock Interview Workspace** | *[Insert Interview prep Screenshot]* |
-| **Market Salary & Hiring Trends** | *[Insert Labor Trends Screenshot]* |
-
----
 
 ## 🛠️ Technology Stack
 
@@ -195,9 +182,11 @@ This application is ready for instant hosting on Render. Follow these instructio
 ## 🔮 Future Enhancements
 
 Potential roadmap items for future versions of CareerCompass AI:
-*   **Video Interview Scoring**: Integrate audio/video recording capabilities with posture and speech speed analysis.
-*   **Automated Weekly Reports**: Send milestone summaries and recommended learning course suggestions directly to candidate emails.
-*   **Social Goal Boards**: Share milestone targets and accomplishments with peers or study groups.
+*   **Real-Time Job Portal Integration** – Connect with platforms such as LinkedIn, Naukri, and Indeed to recommend relevant job opportunities.
+*   **AI Mock Interviews** – Introduce voice-based mock interviews with real-time feedback on communication and technical responses.
+*   **Learning Platform Integration** – Recommend personalized courses and certifications from platforms like Coursera, IBM Skills Build, and edX.
+*   **Industry Trend Analysis** – Continuously analyse job market trends to recommend in-demand skills and emerging career opportunities.
+*   **Recruiter & Mentor Portal** – Enable recruiters and mentors to review student profiles, provide guidance, and connect with potential candidates.
 
 ---
 
