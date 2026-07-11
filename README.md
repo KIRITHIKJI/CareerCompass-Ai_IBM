@@ -1,122 +1,215 @@
-# CareerCompass AI 🧭
+# 🧭 CareerCompass AI
 
-### IBM-AICTE Internship 2026: Problem Statement 15 (Agentic Career Counseling Companion)
+[![Python Version](https://img.shields.io/badge/Python-3.10-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Flask Framework](https://img.shields.io/badge/Flask-2.2-000000.svg?style=for-the-badge&logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
+[![IBM Watsonx.ai](https://img.shields.io/badge/IBM_Watsonx.ai-Llama--3.3-blueviolet.svg?style=for-the-badge&logo=ibm&logoColor=white)](https://www.ibm.com/watsonx)
+[![MongoDB Atlas](https://img.shields.io/badge/MongoDB-Atlas-47A248.svg?style=for-the-badge&logo=mongodb&logoColor=white)](https://www.mongodb.com/atlas)
+[![Bootstrap CSS](https://img.shields.io/badge/Bootstrap-5.3-7952B3.svg?style=for-the-badge&logo=bootstrap&logoColor=white)](https://getbootstrap.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](LICENSE)
 
-CareerCompass AI is an AI-powered agentic career counseling companion designed to guide students and early-career professionals in identifying career pathways, analyzing skill gaps, mapping milestones, and preparing for interviews.
+### *IBM-AICTE Internship 2026: Problem Statement 15 (Agentic Career Counseling Companion)*
 
----
-
-## Features
-
-| Feature | Page/Route | Description |
-| :--- | :--- | :--- |
-| **Landing Page** | `/` | Public presentation page introducing CareerCompass AI. |
-| **Student Home** | `/home` | Personalized home page showing overall readiness and quick status. |
-| **Authentication** | `/login` & `/register` | Secure registration and login powered by Bcrypt hashing. |
-| **Profile Settings** | `/profile` | Set up name, domain, experience level, goal, and current skills. |
-| **AI Chat Counselor** | `/chat` | Conversational interface with persistent left sidebar chat history. |
-| **Progress Dashboard** | `/dashboard` | Career dashboard featuring stat cards, action plan grid, milestone stepper, and skill gap score. |
-| **Labor Market Trends** | `/trends` | Live trends search showing in-demand skills and salaries with Perplexity-style numbered source citations. |
-| **Resume Analyzer** | `/resume` | PDF upload that extracts skills via Watsonx and displays a Job Fit Analysis card. |
-| **Interview Prep** | `/interview` | Practice workspace with dynamic questions and AI answer evaluations. |
-| **Homepage Teaser** | `/` (Teaser Search) | Teaser search box that uses `?q=` parameter to auto-submit queries directly upon logging in. |
-| **Theme Settings** | *Global* | Light and dark mode support with CSS variables for full interface flexibility. |
+CareerCompass AI is an intelligent, agentic career counseling companion designed to guide students and early-career professionals in discovering optimal career pathways, identifying and closing skill gaps, mapping progressive milestones, and practicing for target role interviews.
 
 ---
 
-## Tech Stack
+## 🎯 Why CareerCompass AI?
 
-- **Backend**: Python (Flask)
-- **AI Integration**: IBM Watsonx.ai (`meta-llama/llama-3-3-70b-instruct`)
-- **Database**: MongoDB Atlas (stores user documents including profile, chat_history, analysis_history, milestones, notifications, and re_engagement_message)
-- **Frontend**: Bootstrap 5 + Inter font + CSS variables & transition animations
-- **Scheduling**: APScheduler (Advanced Python Scheduler) for background monitoring loops
+Navigating early-career pathways can feel overwhelming and fragmented. Traditional career guidance is often static, expensive, or generalized. 
+
+**CareerCompass AI** acts as a personalized, 24/7 autonomous career mentor. By analyzing resumes and user profiles, it maps specific milestones, crawls live market salaries and trends, and generates customizable behavioral and technical interview questions, helping candidates close skill gaps and build solid, market-ready preparation plans.
 
 ---
 
-## Environment Variables
+## 🚀 Features
 
-Create a `.env` file in the root directory containing the following keys (without actual values):
+The system is organized into modular feature categories to ensure a highly focused and clean user experience:
 
-| Variable | Description |
+### 🧠 Core AI & Career Guidance
+*   **AI Chat Counselor (`/chat`)**: Interactive conversation interface with memory that maintains persistent chat history sidebars. Ask advice, discuss pathways, or request resource suggestions.
+*   **Target Pathway Stepper**: Translates user goals and experience levels into specific 30-day, 90-day, and 6-month actionable roadmap milestones.
+
+### 📄 Intelligent Profile & Resume Analysis
+*   **Resume Parser (`/resume`)**: PDF-based upload that extracts core candidate attributes (Skills, Domain, Experience Level, Education, Projects, and Summary) utilizing Watsonx.ai LLMs.
+*   **Job Fit Analysis**: Compares parsed resume metrics against target roles to return a percentage fit score along with detailed strengths ("What You Bring") and development areas ("Where to Grow").
+
+### 📊 Real-Time Dashboard & Market Intelligence
+*   **Career Dashboard (`/dashboard`)**: Actionable center displaying candidate readiness stats, dynamic roadmap lists, and visual progress steppers.
+*   **Labor Market Trends (`/trends`)**: Live web research searches fetching domain salaries (fresher, mid, senior), in-demand skills, and market outlooks, backed by Perplexity-style numbered citation link lists.
+
+### 💼 Interview Preparation Workspace
+*   **Mock Interview Board (`/interview`)**: Interactive workspace generating 5 job-specific behavioral and technical questions based on the candidate's latest profile.
+*   **Coaching & Evaluations**: Submits candidate text responses to the AI engine for detailed feedback and grade ratings.
+*   **Get New Questions**: Real-time refresh button featuring state locking (disabling on double-click), random style variations to ensure uniqueness, and cache-bypassing parameters.
+
+### 🤖 PS 15 Compliance: Autonomous Monitoring Loop
+The application implements an background agent monitoring loop built with `APScheduler` that runs every 24 hours:
+*   **Milestone Audits**: Inspects active milestones and inserts warning notifications if overdue milestones are flagged.
+*   **Profile Freshness Check**: Automatically nudges the candidate with warnings if their profile has not been updated for 14+ days.
+*   **Watsonx.ai Re-engagement Generator**: For users inactive for 7+ days, the loop invokes Watsonx to draft a personalized welcoming message based on their goals and overdue tasks, stored in the DB and displayed immediately upon their next login.
+
+---
+
+## 🗺️ System Workflow
+
+Below is the conceptual user journey through CareerCompass AI:
+
+```mermaid
+graph TD
+    A[User Registration / Login] --> B[Upload Resume / Setup Profile]
+    B --> C[AI Extracts Summary, Skills, Goals, Education & Interests]
+    C --> D[Generate Job Fit Score & Career Pathway]
+    D --> E[Interactive Career Dashboard]
+    E --> F[Milestones Stepper & Skill Gap Scans]
+    E --> G[Mock Interview Prep & Real-time AI Evaluation]
+    E --> H[Labor Market Salary & Hiring Trends]
+    
+    style A fill:#1e1e2f,stroke:#6f42c1,stroke-width:2px,color:#fff
+    style B fill:#1e1e2f,stroke:#17a2b8,stroke-width:2px,color:#fff
+    style D fill:#1e1e2f,stroke:#28a745,stroke-width:2px,color:#fff
+    style G fill:#1e1e2f,stroke:#fd7e14,stroke-width:2px,color:#fff
+```
+
+---
+
+## 🏗️ Project Architecture
+
+CareerCompass AI is structured with a robust model-view-controller paradigm:
+
+```mermaid
+graph LR
+    User([Candidate Web Browser]) <--> |HTTP & AJAX Requests| Flask[Flask Backend Controller]
+    Flask <--> |Retrieves & Updates Data| Mongo[(MongoDB Atlas DB)]
+    Flask <--> |Watsonx API Key Auth| Watsonx[IBM watsonx.ai Model]
+    Flask <--> |APScheduler Daemon Loop| Daemon[Background Agent Loop]
+    
+    style User fill:#0f172a,stroke:#38bdf8,stroke-width:2px,color:#fff
+    style Flask fill:#0f172a,stroke:#8b5cf6,stroke-width:2px,color:#fff
+    style Mongo fill:#0f172a,stroke:#10b981,stroke-width:2px,color:#fff
+    style Watsonx fill:#0f172a,stroke:#ec4899,stroke-width:2px,color:#fff
+```
+
+---
+
+## 🖥️ Screenshots
+
+*Placeholders for visual documentation references:*
+
+| Section | Preview |
 | :--- | :--- |
-| `FLASK_SECRET_KEY` | Secret key used for signing session cookies |
-| `MONGO_URI` | MongoDB Atlas connection URI |
-| `IBM_CLOUD_API_KEY` | API key to access IBM Cloud and Watsonx services |
-| `IBM_WATSONX_PROJECT_ID` | Project ID for your IBM Watsonx.ai workspace |
-| `IBM_WATSONX_URL` | URL endpoint for Watsonx.ai (e.g. `https://au-syd.ml.cloud.ibm.com`) |
-| `MODEL_ID` | Primary model identifier (`meta-llama/llama-3-3-70b-instruct`) |
+| **Home Page / Portal** | *[Insert Home Page Screenshot]* |
+| **Career Progress Dashboard** | *[Insert Dashboard Screenshot]* |
+| **Interactive Resume Fit Analysis** | *[Insert Resume Parser Screenshot]* |
+| **AI Chat Career Counselor** | *[Insert Chat Counselor Screenshot]* |
+| **Mock Interview Workspace** | *[Insert Interview prep Screenshot]* |
+| **Market Salary & Hiring Trends** | *[Insert Labor Trends Screenshot]* |
 
 ---
 
-## Local Setup Instructions
+## 🛠️ Technology Stack
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/KIRITHIKJI/CareerCompass-Ai_IBM.git
-   cd CareerCompass-Ai_IBM
-   ```
-
-2. **Install dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. **Configure environment variables**:
-   Create a `.env` file in the root directory and add the configuration keys listed in the Environment Variables section.
-
-4. **Run the application**:
-   ```bash
-   python app.py
-   ```
-   Open `http://localhost:5000` in your browser.
+| Component | Technology | Description |
+| :--- | :--- | :--- |
+| **Backend** | `Python 3.10` / `Flask 2.2` | Core application routing, session controllers, and security hooks. |
+| **Database** | `MongoDB Atlas` | Flexible document database storing profiles, chats, timelines, and credentials. |
+| **AI Processing** | `IBM watsonx.ai` | Dynamic text parsing and conversation via Llama 3.3 70B Instruct. |
+| **Agent Scheduler** | `APScheduler` | High-performance scheduler handling background audit loop threads. |
+| **Frontend UI** | `Bootstrap 5.3` / `Vanilla JS` | Fully responsive layouts, glassmorphism cards, and interactive loaders. |
+| **Icons & Fonts** | `Bootstrap Icons` / `Inter Font` | Premium typography and iconography. |
 
 ---
 
-## Project Structure
+## 📂 Folder Structure
 
 ```
-├── .env
-├── app.py
-├── requirements.txt
-├── test_auth.py
-├── static/
+├── app.py                      # Main Flask application entrypoint & background scheduler
+├── requirements.txt            # Python dependencies lists
+├── static/                     # Frontend static assets
 │   ├── css/
-│   │   └── style.css
+│   │   └── style.css           # Core theme styles, dark/light colors, and transitions
 │   └── js/
-│       └── app.js
-└── templates/
-    ├── chat.html
-    ├── dashboard.html
-    ├── home.html
-    ├── interview.html
-    ├── landing.html
-    ├── login.html
-    ├── profile.html
-    ├── register.html
-    ├── resume.html
-    └── trends.html
+│       └── app.js              # Trends query handles, citations formatting, and UI helpers
+└── templates/                  # Jinja2 HTML templates
+    ├── chat.html               # AI chat counselor page
+    ├── dashboard.html          # Steppers, stats, and milestones dashboard
+    ├── home.html               # User main home layout
+    ├── interview.html          # Practice mockup board & evaluators
+    ├── landing.html            # Public informational landing portal
+    ├── login.html              # Secure credentials gateway
+    ├── profile.html            # User configurations and parameters
+    ├── register.html           # New user onboarding gateway
+    ├── resume.html             # Resume extraction UI and job fit analysis display
+    └── trends.html             # Market salary statistics and citations section
 ```
 
 ---
 
-## Deployment on Render
+## ⚙️ Local Setup Instructions
 
-To deploy this application to Render:
+Follow these steps to run the application locally on your machine:
 
-1. Connect your repository to Render as a **Web Service**.
-2. Set the following build and start configurations:
-   - **Build Command**: `pip install -r requirements.txt`
-   - **Start Command**: `gunicorn -w 4 -b 0.0.0.0:8000 app:app`
-3. Configure your environment variables in the Render settings dashboard using the keys specified in the `.env` template.
+### 1. Clone the Repository
+```bash
+git clone https://github.com/KIRITHIKJI/CareerCompass-Ai_IBM.git
+cd CareerCompass-Ai_IBM
+```
+
+### 2. Install Dependencies
+Ensure you have Python 3.10 installed, then run:
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Setup Environment Variables
+Create a file named `.env` in the root of the project and populate it with the following configuration variables:
+
+| Key | Example/Placeholder Value | Description |
+| :--- | :--- | :--- |
+| `FLASK_SECRET_KEY` | `your_secret_cookie_signing_string` | Used by Flask to securely sign session cookies. |
+| `MONGO_URI` | `mongodb+srv://<user>:<password>@cluster.mongodb.net/dbname` | MongoDB connection URI. |
+| `IBM_CLOUD_API_KEY` | `your_ibm_cloud_platform_api_key` | API Key to authenticating watsonx.ai connections. |
+| `IBM_WATSONX_PROJECT_ID` | `your_watsonx_project_guid` | Target workspace Project ID in IBM Watsonx. |
+| `IBM_WATSONX_URL` | `https://au-syd.ml.cloud.ibm.com` | Regional IBM endpoint for model execution. |
+| `MODEL_ID` | `meta-llama/llama-3-3-70b-instruct` | Active LLM identifier utilized in counselor prompts. |
+
+### 4. Launch the Server
+```bash
+python app.py
+```
+Once initialized, navigate to `http://localhost:5000` in your web browser.
 
 ---
 
-## PS 15 Compliance: Autonomous Monitoring Loop
+## ☁️ Deployment on Render
 
-CareerCompass AI fully implements the requirements of **Problem Statement 15 (Agentic Career Counseling Companion)** using an autonomous agent monitoring loop built with `APScheduler`:
+This application is ready for instant hosting on Render. Follow these instructions:
 
-- **24-Hour Autonomous Loop**: Runs as a background daemon thread checking user states every 24 hours.
-- **Milestone Auditing**: Tracks user milestones (30-day, 90-day, and 6-month checks) and inserts warning notifications if overdue milestones are detected.
-- **Profile Update Nudges**: Identifies when a user profile has not been updated for 14+ days, prompting a profile freshness check.
-- **Watsonx Login Re-engagement**: For users who have been inactive for 7 or more days, the loop generates a personalized welcome-back message via Watsonx.ai based on the user's career domain, goals, and overdue milestones. This notification greeting is stored in the database and shown to the user when they next authenticate.
+1. Connect your repository to Render as a new **Web Service**.
+2. Configure the following environment configurations:
+   *   **Build Command**: `pip install -r requirements.txt`
+   *   **Start Command**: `gunicorn -w 4 -b 0.0.0.0:8000 app:app`
+3. Input your secret keys in the **Environment Variables** dashboard of the Render console as defined in the Local Setup table.
+
+---
+
+## 🔮 Future Enhancements
+
+Potential roadmap items for future versions of CareerCompass AI:
+*   **Video Interview Scoring**: Integrate audio/video recording capabilities with posture and speech speed analysis.
+*   **Automated Weekly Reports**: Send milestone summaries and recommended learning course suggestions directly to candidate emails.
+*   **Social Goal Boards**: Share milestone targets and accomplishments with peers or study groups.
+
+---
+
+## 📄 License
+
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for more information.
+
+---
+
+## 🤝 Acknowledgements
+
+We express our sincere thanks to the organizations supporting this internship development:
+*   **IBM SkillsBuild** for providing guidance resources and AI credentials.
+*   **IBM watsonx.ai** for the reliable and highly-performant Llama model inference endpoints.
+*   **AICTE Internship** platform for facilitating the Problem Statement workspace.
