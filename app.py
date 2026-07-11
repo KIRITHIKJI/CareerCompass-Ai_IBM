@@ -743,26 +743,36 @@ def resume_page():
 
     if request.method == "POST":
         file = request.files.get("file") or request.files.get("resume")
+        is_ajax = (request.headers.get("X-Requested-With") == "XMLHttpRequest" or 
+                   "application/json" in request.headers.get("Accept", ""))
+                   
         if not file or file.filename == "":
+            if is_ajax:
+                return jsonify({"error": "No file selected"}), 400
             flash("No file selected", "danger")
             return render_template("resume.html", profile=profile_data)
         
         if not file.filename.lower().endswith(".pdf"):
+            if is_ajax:
+                return jsonify({"error": "Uploaded file must be a PDF"}), 400
             flash("Uploaded file must be a PDF", "danger")
             return render_template("resume.html", profile=profile_data)
             
         resume_text = extract_text_from_pdf(file.stream)
         if not resume_text:
+            if is_ajax:
+                return jsonify({"error": "Failed to extract text from the PDF"}), 400
             flash("Failed to extract text from the PDF", "danger")
             return render_template("resume.html", profile=profile_data)
             
         prompt = f"""You are an expert resume parsing assistant.
-Extract the candidate's skills, experience level, career domain, projects, education details, career interests, and career goal from this resume text.
+Extract the candidate's professional summary, skills, experience level, career domain, projects, education details, career interests, and career goal from this resume text.
 
 Resume Text:
 {resume_text}
 
 Return ONLY a JSON object with keys:
+- "summary" (a short professional summary or overview of the candidate's background, max 2-3 sentences)
 - "skills" (comma-separated string of skills extracted)
 - "experience" (one of: Fresher/Junior/Mid-Level/Senior)
 - "domain" (one of the exact values: "Technology & Software Engineering", "Business & Management", "Healthcare & Life Sciences", "Creative & Design", "Engineering & Manufacturing", "Education & Social Sciences", "Legal & Compliance", "Skilled Trades", "Data Science & Analytics", "AI & Machine Learning")
@@ -781,6 +791,7 @@ Do not add markdown formatting or extra dialogue. Return ONLY the JSON object.""
             if "'" in clean and '"' not in clean:
                 clean = clean.replace("'", '"')
             parsed = json.loads(clean)
+            summary_val = parsed.get("summary", "").strip()
             skills_val = parsed.get("skills", "").strip()
             exp_val = parsed.get("experience", "").strip()
             domain_val = parsed.get("domain", "").strip()
@@ -812,6 +823,7 @@ Do not add markdown formatting or extra dialogue. Return ONLY the JSON object.""
                     {"_id": ObjectId(current_user.id)},
                     {
                         "$set": {
+                            "profile.summary": summary_val,
                             "profile.skills": skills_val,
                             "profile.experience": mapped_exp,
                             "profile.domain": domain_val,
@@ -827,12 +839,33 @@ Do not add markdown formatting or extra dialogue. Return ONLY the JSON object.""
                         }
                     }
                 )
+                
+                if is_ajax:
+                    return jsonify({
+                        "success": True,
+                        "message": "Your profile has been updated successfully using your resume.",
+                        "profile": {
+                            "summary": summary_val,
+                            "skills": skills_val,
+                            "experience": mapped_exp,
+                            "domain": domain_val,
+                            "goal": goal_val,
+                            "projects": projects_val,
+                            "education": education_val,
+                            "interests": interests_val
+                        }
+                    })
+                
                 flash(f"Resume analyzed successfully! Extracted: Domain: {domain_val}, Skills: {skills_val}, Experience: {mapped_exp}, Goal: {goal_val}", "success")
                 return redirect(url_for("dashboard"))
             else:
+                if is_ajax:
+                    return jsonify({"error": "Database connection not available"}), 500
                 flash("Database connection not available", "danger")
         except Exception as exc:
             logger.error("Failed to parse or save resume: %s. Raw: %s", exc, raw)
+            if is_ajax:
+                return jsonify({"error": "Failed to analyze resume details. Please try again."}), 500
             flash("Failed to analyze resume details. Please try again.", "danger")
             
     return render_template("resume.html", profile=profile_data)
@@ -857,24 +890,53 @@ def get_interview_questions():
     if not has_profile:
         return jsonify({"error": "Profile is incomplete. Please complete your profile to generate interview questions."}), 400
 
-    # Return cached questions if available
-    cached_questions = user_doc.get("interview_questions")
-    if cached_questions and isinstance(cached_questions, list) and len(cached_questions) > 0:
-        return jsonify({"questions": cached_questions})
+    # Obtain force parameter to bypass cache
+    force = request.args.get("force", "").lower() == "true"
+
+    # Return cached questions if available (only if not force)
+    if not force:
+        cached_questions = user_doc.get("interview_questions")
+        if cached_questions and isinstance(cached_questions, list) and len(cached_questions) > 0:
+            return jsonify({"questions": cached_questions})
 
     goal = profile.get("goal", "").strip() or "General Development"
     domain = profile.get("domain", "").strip() or "Technology"
     skills = profile.get("skills", "").strip() or "General Software Engineering"
     experience = profile.get("experience", "").strip() or "Student / Academic"
+    education = profile.get("education", "").strip() or "Not Specified"
+    interests = profile.get("interests", "").strip() or "Not Specified"
+
+    # Avoid duplicate questions from the previous set
+    existing_questions = user_doc.get("interview_questions", [])
+
+    # Dynamic focus variations to introduce randomness
+    import random
+    variations = [
+        "Assess their behavioral skills under stress, problem solving abilities, and leadership potential.",
+        "Test their foundational and practical technical knowledge in their specified skills.",
+        "Ask scenario-based questions about designing real-world projects and systems.",
+        "Focus on their adaptive mindset, collaboration history, and resolving professional differences.",
+        "Evaluate both system optimization capabilities and technical tool proficiency."
+    ]
+    selected_focus = random.choice(variations)
 
     prompt = (
         f"You are a technical and behavioral interviewer. Generate exactly 5 personalized interview questions for a candidate with the following profile details:\n"
         f"- Career Domain: {domain}\n"
         f"- Skills: {skills}\n"
         f"- Experience Level: {experience}\n"
-        f"- Career Goal: {goal}\n\n"
-        f"Return ONLY a JSON array of 5 strings (e.g. [\"Q1\", \"Q2\", \"Q3\", \"Q4\", \"Q5\"]). Do not include markdown headers or extra conversational dialogue."
+        f"- Education: {education}\n"
+        f"- Target Career Goal: {goal}\n"
+        f"- Career Interests: {interests}\n\n"
+        f"Focus Style: {selected_focus}\n"
     )
+
+    if existing_questions and isinstance(existing_questions, list):
+        existing_str = "\n".join(f"  - {q}" for q in existing_questions if q)
+        if existing_str:
+            prompt += f"\nTo ensure variety, please avoid duplicating or generating very similar questions to these previous questions:\n{existing_str}\n"
+
+    prompt += "\nReturn ONLY a JSON array of 5 strings (e.g. [\"Q1\", \"Q2\", \"Q3\", \"Q4\", \"Q5\"]). Do not include markdown headers or extra dialogue."
     messages = [{"role": "user", "content": prompt}]
 
     try:
@@ -948,12 +1010,21 @@ def save_profile():
     """Persist student profile in MongoDB via API request."""
     try:
         data = request.get_json(silent=True) or {}
+        
+        user_doc = get_user_doc(current_user.id) or {}
+        existing_profile = user_doc.get("profile", {})
+        
         profile = {
             "name":       (data.get("name") or "").strip(),
             "domain":     (data.get("domain") or "").strip(),
             "skills":     (data.get("skills") or "").strip(),
             "experience": (data.get("experience") or "").strip(),
             "goal":       (data.get("goal") or "").strip(),
+            # Preserve existing resume-extracted fields
+            "projects":   existing_profile.get("projects", ""),
+            "education":  existing_profile.get("education", ""),
+            "interests":  existing_profile.get("interests", ""),
+            "summary":    existing_profile.get("summary", ""),
         }
 
         if users is not None:

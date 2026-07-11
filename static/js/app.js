@@ -668,12 +668,17 @@ function renderTrends(data) {
   // Sources
   const sourcesContainer = document.getElementById("sources-container");
   const sourcesCard = document.getElementById("sources-card");
+  const sourcesToggleContainer = document.getElementById("sources-toggle-container");
+  const sourcesToggleBtn = document.getElementById("sources-toggle-btn");
+
   if (sourcesContainer) {
     const sources = data.sources || [];
     if (sources.length) {
-      sourcesContainer.innerHTML = sources.map(src => {
+      sourcesContainer.innerHTML = sources.map((src, idx) => {
+        const isExtra = idx >= 3;
+        const extraClass = isExtra ? "extra-source d-none" : "";
         return `
-          <li class="list-group-item bg-transparent px-0 border-secondary small py-2 d-flex align-items-start gap-2">
+          <li class="list-group-item bg-transparent px-0 border-secondary small py-2 d-flex align-items-start gap-2 ${extraClass}">
             <span class="fw-bold" style="color: var(--accent-cyan); min-width: 20px;">[${src.index}]</span>
             <div>
               <a href="${escapeHtml(src.url)}" target="_blank" rel="noopener noreferrer" style="color: var(--accent-cyan); font-weight: 500;">
@@ -683,6 +688,41 @@ function renderTrends(data) {
             </div>
           </li>`;
       }).join("");
+
+      const total = sources.length;
+
+      if (total > 3) {
+        if (sourcesToggleContainer && sourcesToggleBtn) {
+          let isExpanded = false;
+          sourcesToggleBtn.innerHTML = `<i class="bi bi-chevron-down me-1"></i>Show More (${total - 3})`;
+          sourcesToggleContainer.classList.remove("d-none");
+
+          // Clone node to clear prior event listeners
+          const newBtn = sourcesToggleBtn.cloneNode(true);
+          sourcesToggleBtn.parentNode.replaceChild(newBtn, sourcesToggleBtn);
+
+          newBtn.addEventListener("click", () => {
+            isExpanded = !isExpanded;
+            const extraItems = sourcesContainer.querySelectorAll(".extra-source");
+            if (isExpanded) {
+              extraItems.forEach(item => item.classList.remove("d-none"));
+              newBtn.innerHTML = '<i class="bi bi-chevron-up me-1"></i>Show Less';
+            } else {
+              extraItems.forEach(item => item.classList.add("d-none"));
+              newBtn.innerHTML = `<i class="bi bi-chevron-down me-1"></i>Show More (${total - 3})`;
+              // Smooth scroll back to top of Verified Sources card
+              if (sourcesCard) {
+                sourcesCard.scrollIntoView({ behavior: "smooth", block: "start" });
+              }
+            }
+          });
+        }
+      } else {
+        if (sourcesToggleContainer) {
+          sourcesToggleContainer.classList.add("d-none");
+        }
+      }
+
       if (sourcesCard) sourcesCard.classList.remove("d-none");
     } else {
       if (sourcesCard) sourcesCard.classList.add("d-none");

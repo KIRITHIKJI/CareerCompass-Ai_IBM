@@ -39,6 +39,95 @@
       opacity: 0;
       cursor: pointer;
     }
+    
+    /* Loading Overlay */
+    .loading-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .loading-overlay.show {
+      opacity: 1;
+    }
+    .loading-content {
+      max-width: 480px;
+      width: 90%;
+      padding: 2rem;
+    }
+    .loader-circle {
+      position: relative;
+      width: 130px;
+      height: 130px;
+      margin: 0 auto;
+      border-radius: 50%;
+      background: var(--bg-secondary);
+      border: 3px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-lg);
+    }
+    .loader-glow {
+      position: absolute;
+      top: -3px;
+      left: -3px;
+      right: -3px;
+      bottom: -3px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      border-top-color: var(--accent-cyan);
+      border-right-color: var(--accent-purple);
+      animation: spin 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    .loader-percent {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .loading-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: left;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.25rem;
+      box-shadow: var(--shadow-md);
+    }
+    .step-item {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      transition: var(--transition);
+    }
+    .step-item i {
+      font-size: 1.15rem;
+    }
+    .step-item.active {
+      color: var(--accent-cyan);
+      font-weight: 600;
+    }
+    .step-item.completed {
+      color: var(--accent-green);
+    }
   </style>
 </head>
 <body>
@@ -102,25 +191,108 @@
       {% endif %}
     {% endwith %}
 
-    <div class="card p-4">
-      <form id="resumeForm" action="/resume" method="POST" enctype="multipart/form-data">
-        <div class="upload-zone text-center mb-4" id="uploadZone">
-          <div class="fs-1 text-primary mb-3"><i class="bi bi-cloud-arrow-up-fill" id="uploadIcon" style="color: var(--accent-cyan) !important;"></i></div>
-          <h5 class="fw-bold mb-1" id="uploadTitle">Drag & Drop Resume PDF</h5>
-          <p class="text-muted small mb-0" id="uploadSubtitle">or click to browse files (PDF only, max 5MB)</p>
-          <input type="file" class="file-input" id="fileInput" name="file" accept=".pdf" required />
-        </div>
+    <!-- Upload Form Card Wrapper -->
+    <div id="uploadCard">
+      <div class="card p-4">
+        <form id="resumeForm" action="/resume" method="POST" enctype="multipart/form-data">
+          <div class="upload-zone text-center mb-4" id="uploadZone">
+            <div class="fs-1 text-primary mb-3"><i class="bi bi-cloud-arrow-up-fill" id="uploadIcon" style="color: var(--accent-cyan) !important;"></i></div>
+            <h5 class="fw-bold mb-1" id="uploadTitle">Drag & Drop Resume PDF</h5>
+            <p class="text-muted small mb-0" id="uploadSubtitle">or click to browse files (PDF only, max 5MB)</p>
+            <input type="file" class="file-input" id="fileInput" name="file" accept=".pdf" required />
+          </div>
 
-        <div class="text-center">
-          <button type="submit" class="btn btn-primary btn-lg px-5 w-100" id="analyzeBtn">
-            <i class="bi bi-cpu-fill me-2"></i>Analyze Resume
-          </button>
-          <div class="d-none mt-3" id="loadingState">
-            <span class="spinner-border spinner-border-sm text-cyan me-2" role="status"></span>
-            <span class="text-muted small">Compass AI is scanning and extracting resume details...</span>
+          <div class="text-center">
+            <button type="submit" class="btn btn-primary btn-lg px-5 w-100" id="analyzeBtn">
+              <i class="bi bi-cpu-fill me-2"></i>Analyze Resume
+            </button>
+            <div class="d-none mt-3" id="loadingState">
+              <span class="spinner-border spinner-border-sm text-cyan me-2" role="status"></span>
+              <span class="text-muted small">Compass AI is scanning and extracting resume details...</span>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Analysis Results Section (Initially Hidden) -->
+    <div id="analysis-results-section" class="d-none animate-in">
+      <!-- Success Alert Banner -->
+      <div class="alert alert-success d-flex align-items-center gap-3 p-3 mb-4 border-0 shadow-sm animate-in" style="background: rgba(16, 185, 129, 0.1); border-left: 5px solid var(--accent-green) !important; border-radius: 12px;">
+        <div class="fs-3 text-success"><i class="bi bi-check-circle-fill"></i></div>
+        <div>
+          <h6 class="fw-bold mb-1 text-success">Profile Synchronized!</h6>
+          <p class="mb-0 text-white opacity-75 small">Your profile has been updated successfully using your resume.</p>
+        </div>
+      </div>
+
+      <!-- Main Profile Cards Grid -->
+      <div class="row g-4 mb-4">
+        <!-- Summary & Core Info -->
+        <div class="col-12">
+          <div class="card p-4">
+            <h5 class="fw-bold text-cyan mb-3"><i class="bi bi-file-earmark-person-fill me-2"></i>Professional Summary</h5>
+            <p id="res-summary" class="text-white mb-0" style="line-height: 1.6; font-size: 0.95rem;"></p>
           </div>
         </div>
-      </form>
+
+        <!-- Left Column: Details -->
+        <div class="col-md-6">
+          <div class="card p-4 h-100">
+            <h5 class="fw-bold text-purple mb-4"><i class="bi bi-card-list me-2"></i>Career Metadata</h5>
+            
+            <div class="mb-3">
+              <label class="text-muted small text-uppercase tracking-wider">Career Domain</label>
+              <div id="res-domain" class="fw-semibold text-white fs-5 mt-1"></div>
+            </div>
+
+            <div class="mb-3">
+              <label class="text-muted small text-uppercase tracking-wider">Experience Level</label>
+              <div id="res-experience" class="fw-semibold text-white fs-5 mt-1"></div>
+            </div>
+
+            <div class="mb-3">
+              <label class="text-muted small text-uppercase tracking-wider">Career Goal</label>
+              <div id="res-goal" class="fw-semibold text-white mt-1" style="font-size: 0.95rem;"></div>
+            </div>
+            
+            <div>
+              <label class="text-muted small text-uppercase tracking-wider">Career Interests</label>
+              <div id="res-interests" class="mt-2 d-flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Skills & Education -->
+        <div class="col-md-6">
+          <div class="card p-4 h-100 d-flex flex-column gap-4">
+            <div>
+              <h5 class="fw-bold text-cyan mb-3"><i class="bi bi-cpu-fill me-2"></i>Extracted Skills</h5>
+              <div id="res-skills" class="d-flex flex-wrap gap-2"></div>
+            </div>
+
+            <div>
+              <h5 class="fw-bold text-purple mb-3"><i class="bi bi-mortarboard-fill me-2"></i>Education</h5>
+              <p id="res-education" class="text-white mb-0" style="font-size: 0.95rem; line-height: 1.5;"></p>
+            </div>
+
+            <div id="res-projects-container" class="d-none">
+              <h5 class="fw-bold text-cyan mb-3"><i class="bi bi-journal-code me-2"></i>Projects & Certifications</h5>
+              <div id="res-projects" class="d-flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="text-center d-flex flex-column flex-sm-row gap-3 justify-content-center mt-4">
+        <a href="/dashboard" class="btn btn-primary btn-lg px-5 shadow-lg d-flex align-items-center justify-content-center gap-2" style="background: linear-gradient(135deg, var(--accent-purple), var(--accent-cyan)); border: 0;">
+          <i class="bi bi-arrow-right-circle-fill"></i>Continue to Career Dashboard
+        </a>
+        <button id="reuploadBtn" class="btn btn-outline-secondary btn-lg px-4 d-flex align-items-center justify-content-center gap-2">
+          <i class="bi bi-arrow-counterclockwise"></i>Upload Another Resume
+        </button>
+      </div>
     </div>
 
     <!-- Job Fit Analysis Section -->
@@ -161,129 +333,394 @@
   </div>
 </footer>
 
-<script>
-  // Dark/Light Theme Handler
-  const htmlEl = document.documentElement;
-  const themeToggle = document.getElementById("darkModeToggle");
-  const currentTheme = localStorage.getItem("cc_theme") || "dark";
 
-  function setTheme(theme) {
-    htmlEl.setAttribute("data-bs-theme", theme);
-    htmlEl.setAttribute("data-theme", theme);
-    localStorage.setItem("cc_theme", theme);
-    const icon = themeToggle ? themeToggle.querySelector("i") : null;
-    if (icon) {
-      icon.className = theme === "dark" ? "bi bi-sun-fill" : "bi bi-moon-stars-fill";
-    }
-  }
 
-  if (themeToggle) {
-    themeToggle.addEventListener("click", () => {
-      const targetTheme = htmlEl.getAttribute("data-bs-theme") === "dark" ? "light" : "dark";
-      setTheme(targetTheme);
-    });
-  }
+  <!-- Full Screen Loading Overlay -->
+  <div id="loadingOverlay" class="loading-overlay d-none">
+    <div class="loading-content text-center">
+      <div class="loader-circle mb-4">
+        <div class="loader-glow"></div>
+        <div class="loader-percent" id="loaderPercent">0%</div>
+      </div>
+      <h4 class="loading-title fw-bold text-white mb-2" id="loadingTitle">Uploading Resume...</h4>
+      <p class="loading-subtitle text-muted small mb-4" id="loadingSubtitle">Please wait while CareerCompass AI configures your counselor profile.</p>
+      <div class="loading-steps">
+        <div class="step-item active" id="step-upload"><i class="bi bi-cloud-arrow-up-fill me-3"></i>Uploading Resume</div>
+        <div class="step-item" id="step-extract"><i class="bi bi-file-earmark-text-fill me-3"></i>Extracting Profile Details</div>
+        <div class="step-item" id="step-analyze"><i class="bi bi-cpu-fill me-3"></i>Analyzing Skills & Career Pathway</div>
+        <div class="step-item" id="step-complete"><i class="bi bi-check-circle-fill me-3"></i>Finalizing Counselor Profile</div>
+      </div>
+    </div>
+  </div>
 
-  setTheme(currentTheme);
+  <script>
+    // Theme Handler
+    const htmlEl = document.documentElement;
+    const themeToggle = document.getElementById("darkModeToggle");
+    const currentTheme = localStorage.getItem("cc_theme") || "dark";
 
-  // File Drop & Selection Styling
-  const uploadZone = document.getElementById("uploadZone");
-  const fileInput = document.getElementById("fileInput");
-  const uploadTitle = document.getElementById("uploadTitle");
-  const uploadSubtitle = document.getElementById("uploadSubtitle");
-  const uploadIcon = document.getElementById("uploadIcon");
-  const resumeForm = document.getElementById("resumeForm");
-  const analyzeBtn = document.getElementById("analyzeBtn");
-  const loadingState = document.getElementById("loadingState");
-
-  fileInput.addEventListener("change", () => {
-    if (fileInput.files.length > 0) {
-      const file = fileInput.files[0];
-      uploadTitle.textContent = file.name;
-      uploadSubtitle.textContent = (file.size / 1024 / 1024).toFixed(2) + " MB";
-      uploadIcon.className = "bi bi-file-earmark-check-fill";
-      uploadIcon.style.color = "var(--accent-green)";
-    }
-  });
-
-  ['dragenter', 'dragover'].forEach(eventName => {
-    uploadZone.addEventListener(eventName, (e) => {
-      e.preventDefault();
-      uploadZone.classList.add('dragover');
-    }, false);
-  });
-
-  ['dragleave', 'drop'].forEach(eventName => {
-    uploadZone.addEventListener(eventName, (e) => {
-      e.preventDefault();
-      uploadZone.classList.remove('dragover');
-    }, false);
-  });
-
-  uploadZone.addEventListener('drop', (e) => {
-    const dt = e.dataTransfer;
-    const files = dt.files;
-    if (files.length > 0 && files[0].type === "application/pdf") {
-      fileInput.files = files;
-      const file = files[0];
-      uploadTitle.textContent = file.name;
-      uploadSubtitle.textContent = (file.size / 1024 / 1024).toFixed(2) + " MB";
-      uploadIcon.className = "bi bi-file-earmark-check-fill";
-      uploadIcon.style.color = "var(--accent-green)";
-    }
-  });
-
-  // Submit Spinner
-  resumeForm.addEventListener("submit", () => {
-    analyzeBtn.disabled = true;
-    analyzeBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Analyzing...';
-    loadingState.classList.remove("d-none");
-  });
-
-  document.addEventListener("DOMContentLoaded", async () => {
-    const fitSection = document.getElementById("job-fit-section");
-    const scoreVal = document.getElementById("fit-score-value");
-    const strengthsContainer = document.getElementById("fit-strengths");
-    const gapsContainer = document.getElementById("fit-gaps");
-    const verdictText = document.getElementById("fit-verdict");
-
-    try {
-      const res = await fetch("/api/resume-fit");
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.fit_score !== undefined) {
-          scoreVal.textContent = data.fit_score + "%";
-          
-          strengthsContainer.innerHTML = (data.strengths || []).map(str => `
-            <div class="col-md-4 animate-in">
-              <div class="card h-100" style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-left: 4px solid var(--accent-green) !important; padding: 12px !important; color: #ffffff; font-size: 0.9rem; word-wrap: break-word; overflow: hidden; text-transform: none;">
-                ${escapeHtml(str)}
-              </div>
-            </div>
-          `).join("");
-          
-          gapsContainer.innerHTML = (data.gaps || []).map(gap => `
-            <div class="col-md-4 animate-in">
-              <div class="card h-100" style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-left: 4px solid var(--accent-purple) !important; padding: 12px !important; color: #ffffff; font-size: 0.9rem; word-wrap: break-word; overflow: hidden; text-transform: none;">
-                ${escapeHtml(gap)}
-              </div>
-            </div>
-          `).join("");
-          
-          verdictText.textContent = data.verdict || "No verdict returned.";
-          fitSection.classList.remove("d-none");
-        }
+    function setTheme(theme) {
+      htmlEl.setAttribute("data-bs-theme", theme);
+      htmlEl.setAttribute("data-theme", theme);
+      localStorage.setItem("cc_theme", theme);
+      const icon = themeToggle ? themeToggle.querySelector("i") : null;
+      if (icon) {
+        icon.className = theme === "dark" ? "bi bi-sun-fill" : "bi bi-moon-stars-fill";
       }
-    } catch (err) {
-      console.error("Failed to load job fit analysis:", err);
     }
-  });
 
-  function escapeHtml(str) {
-    if (!str) return "";
-    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
-  }
-</script>
-<script src="/static/js/bootstrap.bundle.min.js"></script>
+    if (themeToggle) {
+      themeToggle.addEventListener("click", () => {
+        const targetTheme = htmlEl.getAttribute("data-bs-theme") === "dark" ? "light" : "dark";
+        setTheme(targetTheme);
+      });
+    }
+
+    setTheme(currentTheme);
+
+    // File Drag & Drop Styling
+    const uploadZone = document.getElementById("uploadZone");
+    const fileInput = document.getElementById("fileInput");
+    const uploadTitle = document.getElementById("uploadTitle");
+    const uploadSubtitle = document.getElementById("uploadSubtitle");
+    const uploadIcon = document.getElementById("uploadIcon");
+    const resumeForm = document.getElementById("resumeForm");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+
+    fileInput.addEventListener("change", () => {
+      if (fileInput.files.length > 0) {
+        const file = fileInput.files[0];
+        uploadTitle.textContent = file.name;
+        uploadSubtitle.textContent = (file.size / 1024 / 1024).toFixed(2) + " MB";
+        uploadIcon.className = "bi bi-file-earmark-check-fill";
+        uploadIcon.style.color = "var(--accent-green)";
+      }
+    });
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+      uploadZone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        uploadZone.classList.add('dragover');
+      }, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+      uploadZone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        uploadZone.classList.remove('dragover');
+      }, false);
+    });
+
+    uploadZone.addEventListener('drop', (e) => {
+      const dt = e.dataTransfer;
+      const files = dt.files;
+      if (files.length > 0 && files[0].type === "application/pdf") {
+        fileInput.files = files;
+        const file = files[0];
+        uploadTitle.textContent = file.name;
+        uploadSubtitle.textContent = (file.size / 1024 / 1024).toFixed(2) + " MB";
+        uploadIcon.className = "bi bi-file-earmark-check-fill";
+        uploadIcon.style.color = "var(--accent-green)";
+      }
+    });
+
+    // AJAX Flow Variables
+    const loadingOverlay = document.getElementById("loadingOverlay");
+    const loaderPercent = document.getElementById("loaderPercent");
+    const loadingTitle = document.getElementById("loadingTitle");
+    const uploadCard = document.getElementById("uploadCard");
+    const resultsSection = document.getElementById("analysis-results-section");
+
+    const stepUpload = document.getElementById("step-upload");
+    const stepExtract = document.getElementById("step-extract");
+    const stepAnalyze = document.getElementById("step-analyze");
+    const stepComplete = document.getElementById("step-complete");
+
+    const resSummary = document.getElementById("res-summary");
+    const resDomain = document.getElementById("res-domain");
+    const resExperience = document.getElementById("res-experience");
+    const resGoal = document.getElementById("res-goal");
+    const resInterests = document.getElementById("res-interests");
+    const resSkills = document.getElementById("res-skills");
+    const resEducation = document.getElementById("res-education");
+    const resProjects = document.getElementById("res-projects");
+    const resProjectsContainer = document.getElementById("res-projects-container");
+
+    let progressInterval = null;
+
+    function startProgressAnimation(targetPercent, durationMs) {
+      clearInterval(progressInterval);
+      let startPercent = parseInt(loaderPercent.textContent) || 0;
+      let elapsed = 0;
+      const intervalMs = 50;
+      
+      progressInterval = setInterval(() => {
+        elapsed += intervalMs;
+        let current = Math.min(startPercent + Math.round((targetPercent - startPercent) * (elapsed / durationMs)), targetPercent);
+        loaderPercent.textContent = current + "%";
+        if (current >= targetPercent) {
+          clearInterval(progressInterval);
+        }
+      }, intervalMs);
+    }
+
+    resumeForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      // Reset UI and disable button
+      analyzeBtn.disabled = true;
+      
+      // Clear any previous error alerts
+      const oldAlerts = document.querySelectorAll(".section-header + .alert-danger");
+      oldAlerts.forEach(a => a.remove());
+
+      // Show overlay
+      loadingOverlay.classList.remove("d-none");
+      setTimeout(() => loadingOverlay.classList.add("show"), 10);
+      
+      // Init states
+      loaderPercent.textContent = "0%";
+      loadingTitle.textContent = "Uploading Resume...";
+      stepUpload.className = "step-item active";
+      stepExtract.className = "step-item";
+      stepAnalyze.className = "step-item";
+      stepComplete.className = "step-item";
+      
+      // Uploading Resume (animes to 30% over 1.5s)
+      startProgressAnimation(30, 1500);
+
+      const formData = new FormData(resumeForm);
+      
+      try {
+        // After 1.5s, switch label to extracting
+        setTimeout(() => {
+          if (loadingTitle.textContent === "Uploading Resume...") {
+            loadingTitle.textContent = "Extracting Resume Details...";
+            stepUpload.className = "step-item completed";
+            stepExtract.className = "step-item active";
+            startProgressAnimation(60, 4000);
+          }
+        }, 1500);
+
+        // Fetch 1: Extract Resume PDF content and save profile
+        const res = await fetch("/resume", {
+          method: "POST",
+          body: formData,
+          headers: { "X-Requested-With": "XMLHttpRequest" }
+        });
+        
+        if (!res.ok) {
+          const errorData = await res.json();
+          throw new Error(errorData.error || "Failed to analyze resume details");
+        }
+        
+        const resumeData = await res.json();
+        
+        // Step 2: Extract Completed -> Start Pathway Analysis
+        stepExtract.className = "step-item completed";
+        stepAnalyze.className = "step-item active";
+        loadingTitle.textContent = "Analyzing Skills & Career Pathway...";
+        startProgressAnimation(85, 5000);
+
+        // Fetch 2: Analyze profile pathway analysis
+        const analysisPayload = {
+          name: resumeData.profile.name || "",
+          domain: resumeData.profile.domain || "",
+          experience: resumeData.profile.experience || "",
+          skills: resumeData.profile.skills || "",
+          goal: resumeData.profile.goal || ""
+        };
+
+        const analyzeRes = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(analysisPayload)
+        });
+
+        if (!analyzeRes.ok) {
+          throw new Error("Failed to generate career pathway analysis");
+        }
+
+        // Step 3: Pathway Analysis Completed -> Finalize
+        stepAnalyze.className = "step-item completed";
+        stepComplete.className = "step-item active";
+        loadingTitle.textContent = "Finalizing Counselor Profile...";
+        startProgressAnimation(100, 1000);
+
+        // Wait brief moment for 100% completion
+        await new Promise(resolve => setTimeout(resolve, 1200));
+
+        // Hide overlay
+        loadingOverlay.classList.remove("show");
+        setTimeout(() => loadingOverlay.classList.add("d-none"), 400);
+
+        // Populate results
+        const profile = resumeData.profile;
+        resSummary.textContent = profile.summary || "No profile summary generated.";
+        resDomain.textContent = profile.domain || "Not specified";
+        resExperience.textContent = profile.experience || "Not specified";
+        resGoal.textContent = profile.goal || "Not specified";
+
+        // Populate interests
+        resInterests.innerHTML = "";
+        if (profile.interests) {
+          profile.interests.split(",").map(i => i.trim()).filter(Boolean).forEach(interest => {
+            const badge = document.createElement("span");
+            badge.className = "badge bg-secondary p-2 me-1 mb-1 fw-medium text-white";
+            badge.style.fontSize = "0.85rem";
+            badge.textContent = interest;
+            resInterests.appendChild(badge);
+          });
+        } else {
+          resInterests.innerHTML = '<span class="text-muted small">No specific interests parsed</span>';
+        }
+
+        // Populate skills
+        resSkills.innerHTML = "";
+        if (profile.skills) {
+          profile.skills.split(",").map(s => s.trim()).filter(Boolean).forEach(skill => {
+            const badge = document.createElement("span");
+            badge.className = "badge bg-info p-2 me-1 mb-1 fw-semibold text-dark";
+            badge.style.fontSize = "0.85rem";
+            badge.style.backgroundColor = "var(--accent-cyan)";
+            badge.textContent = skill;
+            resSkills.appendChild(badge);
+          });
+        } else {
+          resSkills.innerHTML = '<span class="text-muted small">No skills parsed</span>';
+        }
+
+        // Populate projects
+        resProjects.innerHTML = "";
+        if (profile.projects) {
+          resProjectsContainer.classList.remove("d-none");
+          profile.projects.split(",").map(p => p.trim()).filter(Boolean).forEach(proj => {
+            const badge = document.createElement("span");
+            badge.className = "badge bg-dark border p-2 me-1 mb-1 fw-medium text-white";
+            badge.style.fontSize = "0.85rem";
+            badge.style.borderColor = "var(--border-color) !important";
+            badge.textContent = proj;
+            resProjects.appendChild(badge);
+          });
+        } else {
+          resProjectsContainer.classList.add("d-none");
+        }
+
+        resEducation.textContent = profile.education || "No education information parsed.";
+
+        // WIPE local cache of profile to force app.js to reload it on next page
+        localStorage.removeItem("careercompass_profile");
+
+        // Hide upload card and show results
+        uploadCard.classList.add("d-none");
+        resultsSection.classList.remove("d-none");
+
+        // Reload job-fit analysis in-place
+        await reloadJobFit();
+
+      } catch (err) {
+        console.error(err);
+        loadingOverlay.classList.remove("show");
+        setTimeout(() => loadingOverlay.classList.add("d-none"), 400);
+        
+        // Reset button
+        analyzeBtn.disabled = false;
+        analyzeBtn.innerHTML = '<i class="bi bi-cpu-fill me-2"></i>Analyze Resume';
+
+        // Show alert error
+        showErrorToast(err.message || "Failed to analyze resume details. Please try again.");
+      }
+    });
+
+    // Reupload action
+    const reuploadBtn = document.getElementById("reuploadBtn");
+    if (reuploadBtn) {
+      reuploadBtn.addEventListener("click", () => {
+        // Reset form
+        resumeForm.reset();
+        uploadTitle.textContent = "Drag & Drop Resume PDF";
+        uploadSubtitle.textContent = "or click to browse files (PDF only, max 5MB)";
+        uploadIcon.className = "bi bi-cloud-arrow-up-fill";
+        uploadIcon.style.color = "var(--accent-cyan)";
+        
+        // Reset button
+        analyzeBtn.disabled = false;
+        analyzeBtn.innerHTML = '<i class="bi bi-cpu-fill me-2"></i>Analyze Resume';
+        
+        // Hide results, show upload
+        resultsSection.classList.add("d-none");
+        uploadCard.classList.remove("d-none");
+        
+        // Hide job fit section
+        document.getElementById("job-fit-section").classList.add("d-none");
+      });
+    }
+
+    // Toast notification helper
+    function showErrorToast(msg) {
+      const alertDiv = document.createElement("div");
+      alertDiv.className = "alert alert-danger alert-dismissible fade show py-2 px-3 small mb-4 animate-in";
+      alertDiv.setAttribute("role", "alert");
+      alertDiv.innerHTML = `
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        ${escapeHtml(msg)}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" style="padding: 0.75rem;"></button>
+      `;
+      const container = document.querySelector(".section-header");
+      if (container) {
+        container.parentNode.insertBefore(alertDiv, container.nextSibling);
+      }
+    }
+
+    // Function to reload job fit
+    async function reloadJobFit() {
+      const fitSection = document.getElementById("job-fit-section");
+      const scoreVal = document.getElementById("fit-score-value");
+      const strengthsContainer = document.getElementById("fit-strengths");
+      const gapsContainer = document.getElementById("fit-gaps");
+      const verdictText = document.getElementById("fit-verdict");
+
+      try {
+        const res = await fetch("/api/resume-fit");
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.fit_score !== undefined) {
+            scoreVal.textContent = data.fit_score + "%";
+            
+            strengthsContainer.innerHTML = (data.strengths || []).map(str => `
+              <div class="col-md-4 animate-in">
+                <div class="card h-100" style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-left: 4px solid var(--accent-green) !important; padding: 12px !important; color: #ffffff; font-size: 0.9rem; word-wrap: break-word; overflow: hidden; text-transform: none;">
+                  ${escapeHtml(str)}
+                </div>
+              </div>
+            `).join("");
+            
+            gapsContainer.innerHTML = (data.gaps || []).map(gap => `
+              <div class="col-md-4 animate-in">
+                <div class="card h-100" style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-left: 4px solid var(--accent-purple) !important; padding: 12px !important; color: #ffffff; font-size: 0.9rem; word-wrap: break-word; overflow: hidden; text-transform: none;">
+                  ${escapeHtml(gap)}
+                </div>
+              </div>
+            `).join("");
+            
+            verdictText.textContent = data.verdict || "No verdict returned.";
+            fitSection.classList.remove("d-none");
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load job fit analysis:", err);
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      await reloadJobFit();
+    });
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+  </script>
+  <script src="/static/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

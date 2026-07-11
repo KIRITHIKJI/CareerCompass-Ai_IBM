@@ -185,31 +185,75 @@
   const loadingSpinner = document.getElementById("loadingSpinner");
   const regenerateBtn = document.getElementById("regenerateBtn");
 
-  async function fetchQuestions() {
-    questionsContainer.innerHTML = "";
-    loadingSpinner.classList.remove("d-none");
-    regenerateBtn.disabled = true;
+  async function fetchQuestions(force = false) {
+    const isRefresh = force;
+
+    if (!isRefresh) {
+      questionsContainer.innerHTML = "";
+      loadingSpinner.classList.remove("d-none");
+    } else {
+      // Clear any previous interview error alerts
+      const oldAlerts = document.querySelectorAll(".interview-error-alert");
+      oldAlerts.forEach(a => a.remove());
+      
+      regenerateBtn.disabled = true;
+      regenerateBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Generating...';
+    }
 
     try {
-      const res = await fetch("/api/interview-questions");
+      const url = isRefresh ? "/api/interview-questions?force=true" : "/api/interview-questions";
+      const res = await fetch(url);
       const data = await res.json();
       
       loadingSpinner.classList.add("d-none");
       regenerateBtn.disabled = false;
+      regenerateBtn.innerHTML = '<i class="bi bi-arrow-clockwise me-2"></i>Get New Questions';
 
       if (data.questions && data.questions.length > 0) {
+        questionsContainer.innerHTML = ""; // Clear existing questions only on success!
         data.questions.forEach((q, index) => {
           renderQuestionCard(q, index + 1);
         });
       } else {
-        questionsContainer.innerHTML = `<div class="alert alert-danger text-center">Failed to load mock questions. Please try again later.</div>`;
+        if (isRefresh) {
+          showErrorAlert(data.error || "Failed to load mock questions. Please try again later.");
+        } else {
+          questionsContainer.innerHTML = `<div class="alert alert-danger text-center">Failed to load mock questions. Please try again later.</div>`;
+        }
       }
     } catch (err) {
       console.error(err);
       loadingSpinner.classList.add("d-none");
       regenerateBtn.disabled = false;
-      questionsContainer.innerHTML = `<div class="alert alert-danger text-center">Failed to connect to the counselor network.</div>`;
+      regenerateBtn.innerHTML = '<i class="bi bi-arrow-clockwise me-2"></i>Get New Questions';
+      
+      if (isRefresh) {
+        showErrorAlert("Failed to connect to the counselor network.");
+      } else {
+        questionsContainer.innerHTML = `<div class="alert alert-danger text-center">Failed to connect to the counselor network.</div>`;
+      }
     }
+  }
+
+  function showErrorAlert(message) {
+    // Check if an alert already exists to prevent duplicate error banners
+    const existingAlert = document.querySelector(".interview-error-alert");
+    if (existingAlert) existingAlert.remove();
+
+    const errorAlert = document.createElement("div");
+    errorAlert.className = "alert alert-danger alert-dismissible fade show py-2.5 px-3 small mb-4 interview-error-alert animate-in";
+    errorAlert.setAttribute("role", "alert");
+    errorAlert.innerHTML = `
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+      ${escapeHtml(message)}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" style="padding: 0.75rem;"></button>
+    `;
+    questionsContainer.parentNode.insertBefore(errorAlert, questionsContainer);
+  }
+
+  function escapeHtml(str) {
+    if (!str) return "";
+    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
   }
 
   function renderQuestionCard(questionText, num) {
@@ -285,7 +329,7 @@
   document.addEventListener("DOMContentLoaded", () => {
     if (regenerateBtn) {
       fetchQuestions();
-      regenerateBtn.addEventListener("click", fetchQuestions);
+      regenerateBtn.addEventListener("click", () => fetchQuestions(true));
     }
   });
 </script>
